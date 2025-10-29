@@ -1,0 +1,57 @@
+/* src/components/LoadingScreen.css */
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    background-color: #1a1a1a;
+    color: white;
+    font-family: sans-serif;
+}
+
+/* --- ЗМІНА: Анімація появи для логотипу --- */
+.loading-title-fade-in {
+    /* (колір, розмір і т.д. будуть взяті з .menu-title) */
+    animation: fadeIn 1.5s ease-in-out;
+}
+
+/* --- ЗМІНА: Новий спінер замість гема --- */
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #444; /* Сіре тло кола */
+    border-top: 5px solid #4CAF50; /* Зелена частина, що крутиться */
+    border-radius: 50%;
+    animation: spin 1.5s linear infinite;
+    margin-top: 40px; /* Відстань від лого */
+}
+
+/* --- ЗМІНА: Трохи змінимо текст --- */
+.loading-text {
+    margin-top: 20px;
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+    color: #aaa;
+}
+
+/* --- ЗМІНА: Додаємо keyframes для спінера та появи --- */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* --- ВИДАЛІТЬ СТАРІ СТИЛІ --- */
+/* (Можете видалити .loading-gem та @keyframes bounce-spin) */

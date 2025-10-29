@@ -1,0 +1,41 @@
+.menu-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100vw;
+    height: 100vh;
+    background-color: #1a1a1a;
+    color: white;
+    font-family: 'Arial', sans-serif;
+}
+
+.menu-title {
+    font-size: 5rem;
+    color: #e60000;
+    text-shadow: 2px 2px 8px #000;
+}
+
+.menu-subtitle {
+    font-size: 1.2rem;
+    color: #ccc;
+    margin-top: -20px;
+}
+
+.menu-button {
+    margin-top: 40px;
+    padding: 15px 30px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+    background-color: #4CAF50; /* Зелений */
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: transform 0.2s, background-color 0.2s;
+}
+
+.menu-button:hover {
+    background-color: #45a049;
+    transform: scale(1.05);
+}
