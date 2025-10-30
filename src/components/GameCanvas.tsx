@@ -36,7 +36,6 @@ let aura: Graphics | null = null;
 let isPausedGlobally = false;
 
 // --- Допоміжні функції ---
-// (Без змін)
 const checkCollision = (obj1: Sprite | Graphics, obj2: Sprite | Graphics): boolean => {
     const bounds1 = obj1.getBounds();
     const bounds2 = obj2.getBounds();
@@ -79,7 +78,6 @@ const GameCanvas: React.FC = () => {
         appRef.current = app;
 
         // --- Обробники подій ---
-        // (Без змін в обробниках)
         const handlePause = () => {
             console.log("%cPIXI: Received 'pause-game'", "color: red; font-weight: bold;");
             isPausedGlobally = true;
@@ -295,14 +293,14 @@ const GameCanvas: React.FC = () => {
                             gems.push(gem);
                             app.stage.addChild(gem);
 
-                            const dropChance = 0.1; // 10% шанс
+                            const dropChance = 0.05;
                             if (Math.random() < dropChance) {
                                 const heart = Sprite.from('heart') as HealthPack;
                                 heart.anchor.set(0.5);
                                 heart.scale.set(0.11);
                                 heart.x = enemy.x;
                                 heart.y = enemy.y; // З'являється там же, де й гем
-                                heart.healAmount = 5; // Кількість лікування
+                                heart.healAmount = 2; // Кількість лікування
                                 healthPacks.push(heart);
                                 app.stage.addChild(heart);
                             }
