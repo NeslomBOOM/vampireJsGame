@@ -18,8 +18,9 @@ const loadGameAssets = async () => {
         Assets.add({ alias: 'enemy', src: 'enemy.png' });
         Assets.add({ alias: 'gem', src: 'gem.png' });
         Assets.add({ alias: 'heart', src: 'heart.png' });
+        Assets.add({ alias: 'aura', src: 'aura.png' });
 
-        await Assets.load(['player', 'enemy', 'gem', 'heart']);
+        await Assets.load(['player', 'enemy', 'gem', 'heart', 'aura']);
 
     } catch (e) {
         console.error("Error loading assets:", e);
