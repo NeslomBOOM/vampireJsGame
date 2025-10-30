@@ -10,18 +10,20 @@ const handleKeyUp = (e: KeyboardEvent) => { keyboardState[e.code] = false };
 const playerStats = {
     speed: 5, health: 20, maxHealth: 20, damageCooldown: 0,
     auraDamage: 1, auraSize: 100,
-    whipLevel: 0, whipDamage: 5, whipCooldown: 180, whipTimer: 0, whipLastSide: 'right',
+    whipLevel: 0, whipDamage: 5, whipCooldown: 180, whipTimer: 0,
+    playerFacing: 'right',
     whipHitboxWidth: 150, whipHitboxHeight: 40,
 };
 
 // --- Типи ---
-interface Player extends Sprite { vx: number; vy: number }
+interface Player extends Sprite { vx: number; vy: number; hitbox: Graphics; }
 interface Enemy extends Sprite {
     speed: number;
     health: number;
     damageCooldown: number;
     isChargingAttack: boolean;
     chargeTimer: number;
+    hitbox: Graphics;
 }
 interface ExperienceGem extends Sprite { xpValue: number }
 interface HealthPack extends Sprite { healAmount: number }
@@ -32,7 +34,7 @@ const enemies: Enemy[] = [];
 const gems: ExperienceGem[] = [];
 const healthPacks: HealthPack[] = [];
 const activeHitboxes: Hitbox[] = [];
-let aura: Graphics | null = null;
+let aura: Sprite | null = null;
 let isPausedGlobally = false;
 
 // --- Допоміжні функції ---
@@ -44,10 +46,13 @@ const checkCollision = (obj1: Sprite | Graphics, obj2: Sprite | Graphics): boole
         bounds1.y < bounds2.y + bounds2.height &&
         bounds1.y + bounds1.height > bounds2.y;
 };
+
+const BASE_AURA_RADIUS = 250;
+
 const redrawAura = () => {
     if (aura) {
-        aura.clear();
-        aura.circle(0, 0, playerStats.auraSize).fill({ color: 0x00FFFF, alpha: 0.2 });
+        const newScale = playerStats.auraSize / BASE_AURA_RADIUS;
+        aura.scale.set(newScale);
     }
 };
 
@@ -69,8 +74,8 @@ const GameCanvas: React.FC = () => {
 
         Object.assign(playerStats, {
             speed: 5, health: 20, maxHealth: 20, damageCooldown: 0,
-            auraDamage: 1, auraSize: 400, whipLevel: 0, whipDamage: 5,
-            whipCooldown: 180, whipTimer: 0, whipLastSide: 'right'
+            auraDamage: 1, auraSize: 100, whipLevel: 0, whipDamage: 5,
+            whipCooldown: 180, whipTimer: 0, playerFacing: 'right'
         });
 
         const container = pixiContainerRef.current;
@@ -131,13 +136,37 @@ const GameCanvas: React.FC = () => {
                 player.x = app.screen.width / 2;
                 player.y = app.screen.height / 2;
                 player.vx = 0; player.vy = 0;
-                app.stage.addChild(player);
-                playerRef.current = player;
+
+                player.hitbox = new Graphics();
+                const playerHitboxSize = 30;
+                player.hitbox.rect( // Малюємо прямокутник
+                    -playerHitboxSize / 2,
+                    -playerHitboxSize / 2,
+                    playerHitboxSize,
+                    playerHitboxSize
+                )
+                    .fill({ color: 0x00FF00, alpha: 0 });
+
+                player.hitbox.x = player.x;
+                player.hitbox.y = player.y;
+
 
                 // Аура
-                aura = new Graphics();
-                player.addChild(aura);
-                redrawAura();
+                aura = Sprite.from('aura') as Sprite;
+                if (aura) {
+                    aura.anchor.set(0.5);
+                    aura.x = player.x;
+                    aura.y = player.y;
+
+                    app.stage.addChild(aura);
+                    redrawAura();
+                } else {
+                    console.error("ПОМИЛКА: Не вдалося завантажити/створити спрайт аури!");
+                }
+
+                app.stage.addChild(player.hitbox);
+                app.stage.addChild(player);
+                playerRef.current = player;
 
                 let spawnTimer = 0;
                 const spawnCooldown = 1000;
@@ -153,10 +182,21 @@ const GameCanvas: React.FC = () => {
                         spawnTimer = 0;
                         const enemy = Sprite.from('enemy') as Enemy;
                         enemy.anchor.set(0.5);
-                        enemy.scale.set(0.1);
+                        enemy.scale.set(0.15);
                         enemy.speed = 2; enemy.health = 3; enemy.damageCooldown = 0;
                         enemy.isChargingAttack = false;
                         enemy.chargeTimer = 0;
+
+                        enemy.hitbox = new Graphics();
+                        const enemyHitboxSize = 25;
+                        enemy.hitbox.rect( // Малюємо
+                            -enemyHitboxSize / 2,
+                            -enemyHitboxSize / 2,
+                            enemyHitboxSize,
+                            enemyHitboxSize
+                        )
+                            .fill({ color: 0xFF0000, alpha: 0 });
+
                         const side = Math.floor(Math.random() * 4);
                         const screen = app.screen;
                         switch (side) {
@@ -165,19 +205,51 @@ const GameCanvas: React.FC = () => {
                             case 2: enemy.x = Math.random() * screen.width; enemy.y = screen.height + enemy.height / 2 + 10; break;
                             case 3: enemy.x = -enemy.width / 2 - 10; enemy.y = Math.random() * screen.height; break;
                         }
+
+                        enemy.hitbox.x = enemy.x;
+                        enemy.hitbox.y = enemy.y;
+
                         enemies.push(enemy);
+                        app.stage.addChild(enemy.hitbox);
                         app.stage.addChild(enemy);
                     }
 
                     // Рух гравця
                     player.vx = 0; player.vy = 0;
+
+                    let movingHorizontally = 0;
+
                     if (keyboardState['KeyW'] || keyboardState['ArrowUp']) player.vy = -playerStats.speed;
                     if (keyboardState['KeyS'] || keyboardState['ArrowDown']) player.vy = playerStats.speed;
-                    if (keyboardState['KeyA'] || keyboardState['ArrowLeft']) player.vx = -playerStats.speed;
-                    if (keyboardState['KeyD'] || keyboardState['ArrowRight']) player.vx = playerStats.speed;
+                    if (keyboardState['KeyA'] || keyboardState['ArrowLeft']) {
+                        player.vx = -playerStats.speed;
+                        movingHorizontally = -1;
+                    }
+                    if (keyboardState['KeyD'] || keyboardState['ArrowRight']) {
+                        player.vx = playerStats.speed;
+                        movingHorizontally = 1;
+                    }
                     if (player.vx !== 0 && player.vy !== 0) { player.vx *= 0.7071; player.vy *= 0.7071; }
                     player.x += player.vx * ticker.deltaTime;
                     player.y += player.vy * ticker.deltaTime;
+
+                    if (player.hitbox) {
+                        player.hitbox.x = player.x;
+                        player.hitbox.y = player.y;
+                    }
+
+                    if (aura) {
+                        aura.x = player.x;
+                        aura.y = player.y;
+                    }
+
+                    if (movingHorizontally === -1) {
+                        player.scale.x = -Math.abs(player.scale.y);
+                        playerStats.playerFacing = 'left';
+                    } else if (movingHorizontally === 1) {
+                        player.scale.x = Math.abs(player.scale.y);
+                        playerStats.playerFacing = 'right';
+                    }
 
                     if (playerStats.damageCooldown > 0) {
                         playerStats.damageCooldown -= ticker.deltaTime;
@@ -193,18 +265,26 @@ const GameCanvas: React.FC = () => {
                         playerStats.whipTimer += ticker.deltaTime;
                         if (playerStats.whipTimer >= playerStats.whipCooldown) {
                             playerStats.whipTimer = 0;
+
                             const whipHitbox = new Graphics() as Hitbox;
                             let xPos, yPos;
+
+                            // Центруємо хітбокс вертикально відносно гравця
                             yPos = player.y - (playerStats.whipHitboxHeight / 2);
-                            if (playerStats.whipLastSide === 'right') {
-                                xPos = player.x - playerStats.whipHitboxWidth - 10;
-                                playerStats.whipLastSide = 'left';
-                            } else {
-                                xPos = player.x + 10;
-                                playerStats.whipLastSide = 'right';
+
+                            // Атакуємо в напрямку, куди ДИВИТЬСЯ гравець
+                            if (playerStats.playerFacing === 'right') {
+                                // Починаємо від правого краю гравця
+                                // (player.width враховує scale 0.15)
+                                xPos = player.x + (player.width / 2);
+                            } else { // 'left'
+                                // Починаємо від лівого краю гравця і малюємо вліво
+                                xPos = player.x - (player.width / 2) - playerStats.whipHitboxWidth;
                             }
+
                             whipHitbox.rect(xPos, yPos, playerStats.whipHitboxWidth, playerStats.whipHitboxHeight)
                                 .fill({ color: 0xFFFFFF, alpha: 0.5 });
+
                             whipHitbox.lifetime = 15;
                             whipHitbox.damage = playerStats.whipDamage;
                             whipHitbox.enemiesHit = [];
@@ -223,7 +303,7 @@ const GameCanvas: React.FC = () => {
                             activeHitboxes.splice(i, 1);
                         } else {
                             for (const enemy of enemies) {
-                                if (!hitbox.enemiesHit.includes(enemy) && checkCollision(hitbox, enemy)) {
+                                if (!hitbox.enemiesHit.includes(enemy) && checkCollision(hitbox, enemy.hitbox)) {
                                     enemy.health -= hitbox.damage;
                                     hitbox.enemiesHit.push(enemy);
                                 }
@@ -241,12 +321,17 @@ const GameCanvas: React.FC = () => {
                         if (distance > 0) {
                             enemy.x += (dx / distance) * enemy.speed * ticker.deltaTime;
                             enemy.y += (dy / distance) * enemy.speed * ticker.deltaTime;
+
+                            if (enemy.hitbox) {
+                                enemy.hitbox.x = enemy.x;
+                                enemy.hitbox.y = enemy.y;
+                            }
                         }
-                        if (aura && enemy.damageCooldown <= 0 && checkCollision(aura, enemy)) {
+                        if (aura && enemy.damageCooldown <= 0 && checkCollision(aura, enemy.hitbox)) { // <--- ВИПРАВЛЕНО
                             enemy.health -= playerStats.auraDamage;
                             enemy.damageCooldown = 30;
                         }
-                        const isTouchingPlayer = checkCollision(player, enemy);
+                        const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
 
                         if (enemy.isChargingAttack) {
                             // 1. Ворог ВЖЕ заряджає атаку
@@ -278,8 +363,8 @@ const GameCanvas: React.FC = () => {
                         } else if (isTouchingPlayer && playerStats.damageCooldown <= 0) {
                             // 2. Гравець щойно торкнувся. Починаємо зарядку.
                             enemy.isChargingAttack = true;
-                            enemy.chargeTimer = 60; // 60 кадрів = ~1 секунда. Змініть це, якщо хочете
-                            enemy.tint = 0xFF0000; // ПОПЕРЕДЖЕННЯ: стає червоним
+                            enemy.chargeTimer = 1;
+                            enemy.tint = 0xFF0000;
                         }
 
                         // Смерть ворога
@@ -297,15 +382,19 @@ const GameCanvas: React.FC = () => {
                             if (Math.random() < dropChance) {
                                 const heart = Sprite.from('heart') as HealthPack;
                                 heart.anchor.set(0.5);
-                                heart.scale.set(0.11);
+                                heart.scale.set(0.1);
                                 heart.x = enemy.x;
                                 heart.y = enemy.y; // З'являється там же, де й гем
                                 heart.healAmount = 2; // Кількість лікування
                                 healthPacks.push(heart);
                                 app.stage.addChild(heart);
                             }
-                            app.stage.removeChild(enemy);
-                            enemy.destroy();
+                            app.stage.removeChild(enemy); // Видаляємо спрайт
+                            if (enemy.hitbox) {
+                                app.stage.removeChild(enemy.hitbox); // Видаляємо хітбокс
+                                enemy.hitbox.destroy(); // Знищуємо хітбокс
+                            }
+                            enemy.destroy(); // Знищуємо спрайт
                             enemies.splice(i, 1);
                         }
                     }
@@ -313,7 +402,7 @@ const GameCanvas: React.FC = () => {
                     // Геми
                     for (let i = gems.length - 1; i >= 0; i--) {
                         const gem = gems[i];
-                        if (checkCollision(player, gem)) {
+                        if (checkCollision(player.hitbox, gem)) {
                             const event = new CustomEvent('xp-gained', { detail: { amount: gem.xpValue } });
                             window.dispatchEvent(event);
                             app.stage.removeChild(gem);
@@ -324,7 +413,7 @@ const GameCanvas: React.FC = () => {
 
                     for (let i = healthPacks.length - 1; i >= 0; i--) {
                         const heart = healthPacks[i];
-                        if (checkCollision(player, heart)) {
+                        if (checkCollision(player.hitbox, heart)) {
 
                             // Застосовуємо лікування, але не більше maxHealth
                             playerStats.health = Math.min(
