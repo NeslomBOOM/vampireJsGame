@@ -21,7 +21,8 @@ const loadGameAssets = async () => {
             { alias: 'gem', src: 'gem.png' },
             { alias: 'gem_boss', src: 'gem_boss.png' },
             { alias: 'heart', src: 'heart.png' },
-            { alias: 'aura', src: 'aura.png' }
+            { alias: 'aura', src: 'aura.png' },
+            { alias: 'background', src: 'background.png' }
         ];
 
         const assetsToLoad = [];
@@ -65,7 +66,6 @@ const Game: React.FC = () => {
     }, []);
 
 
-    // --- Ефект 2: Ігрові слухачі (з вашого App.tsx) ---
     // Цей ефект буде вмикатись і вимикатись разом зі станом 'PLAYING'
     useEffect(() => {
 

@@ -19,7 +19,7 @@ const spawnEnemy = (app: Application, count: number) => {
     for (let i = 0; i < count; i++) {
         const enemy = Sprite.from('enemy') as Enemy;
         enemy.anchor.set(0.5);
-        enemy.scale.set(0.1);
+        enemy.scale.set(0.15);
         enemy.speed = 2;
         enemy.health = 3;
         enemy.damageCooldown = 0;

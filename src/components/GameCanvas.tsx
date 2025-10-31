@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Sprite, Application } from 'pixi.js';
+import { Sprite, Application, TilingSprite, Assets } from 'pixi.js';
 
 import { Player, GameState } from '../types/types';
 import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
@@ -20,6 +20,7 @@ const GameCanvas: React.FC = () => {
     const pixiContainerRef = useRef<HTMLDivElement>(null);
     const appRef = useRef<Application | null>(null);
     const playerRef = useRef<Player | null>(null);
+    const backgroundRef = useRef<TilingSprite | null>(null);
 
     // Створюємо реф для стану гри, щоб він був доступний в cleanup
     const gameStateRef = useRef<GameState>({
@@ -97,6 +98,11 @@ const GameCanvas: React.FC = () => {
                 playerRef.current.y = app.screen.height / 2;
                 app.stage.x = 0;
                 app.stage.y = 0;
+
+                if (backgroundRef.current) {
+                    backgroundRef.current.width = appRef.current.screen.width;
+                    backgroundRef.current.height = appRef.current.screen.height;
+                }
             }
         };
 
@@ -114,10 +120,19 @@ const GameCanvas: React.FC = () => {
 
                 container.appendChild(app.renderer.canvas as HTMLCanvasElement);
 
+                const bgTexture = Assets.get('background');
+                const background = new TilingSprite(
+                    bgTexture,
+                    app.screen.width,
+                    app.screen.height
+                );
+                backgroundRef.current = background; // Зберігаємо в реф
+                app.stage.addChild(background); // Додаємо на сцену
+
                 // Створюємо гравця
                 const player = Sprite.from('player') as Player;
                 player.anchor.set(0.5);
-                player.scale.set(0.15);
+                player.scale.set(0.2);
                 player.x = app.screen.width / 2;
                 player.y = app.screen.height / 2;
                 player.vx = 0; player.vy = 0;
@@ -163,6 +178,22 @@ const GameCanvas: React.FC = () => {
                     // --- Оновлення предметів ---
                     updateGems(app, player);
                     updateHealthPacks(app, player, playerStats);
+
+                    // 1. Знаходимо центр екрану
+                    const screenCenterX = app.screen.width / 2;
+                    const screenCenterY = app.screen.height / 2;
+
+                    // 2. Зміщуємо 'сцену' (камеру) так,
+                    //    щоб гравець завжди був у центрі.
+                    app.stage.x = screenCenterX - player.x;
+                    app.stage.y = screenCenterY - player.y;
+
+                    if (backgroundRef.current) {
+                        backgroundRef.current.x = -app.stage.x;
+                        backgroundRef.current.y = -app.stage.y;
+                        backgroundRef.current.tilePosition.x = app.stage.x;
+                        backgroundRef.current.tilePosition.y = app.stage.y;
+                    }
                 });
 
                 if (gameState.isPaused) app.ticker.stop();
@@ -192,6 +223,7 @@ const GameCanvas: React.FC = () => {
             window.removeEventListener('unpause-game', handleUnpause);
             window.removeEventListener('apply-upgrade', handleApplyUpgrade);
 
+            backgroundRef.current = null;
             playerRef.current = null;
 
             const appToDestroy = appRef.current;
