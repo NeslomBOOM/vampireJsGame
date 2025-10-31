@@ -14,14 +14,25 @@ import './index.css';
 // --- Функція завантаження ассетів  ---
 const loadGameAssets = async () => {
     try {
-        Assets.add({ alias: 'player', src: 'player.png' });
-        Assets.add({ alias: 'enemy', src: 'enemy.png' });
-        Assets.add({ alias: 'boss', src: 'boss.png' });
-        Assets.add({ alias: 'gem', src: 'gem.png' });
-        Assets.add({ alias: 'heart', src: 'heart.png' });
-        Assets.add({ alias: 'aura', src: 'aura.png' });
+        const assets = [
+            { alias: 'player', src: 'player.png' },
+            { alias: 'enemy', src: 'enemy.png' },
+            { alias: 'boss', src: 'boss.png' },
+            { alias: 'gem', src: 'gem.png' },
+            { alias: 'gem_boss', src: 'gem_boss.png' },
+            { alias: 'heart', src: 'heart.png' },
+            { alias: 'aura', src: 'aura.png' }
+        ];
 
-        await Assets.load(['player', 'enemy', 'boss', 'gem', 'heart', 'aura']);
+        const assetsToLoad = [];
+        for (const asset of assets) {
+            if (!Assets.cache.has(asset.alias)) {
+                Assets.add(asset);
+            }
+            assetsToLoad.push(asset.alias);
+        }
+
+        await Assets.load(assetsToLoad);
 
     } catch (e) {
         console.error("Error loading assets:", e);

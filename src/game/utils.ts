@@ -1,6 +1,6 @@
 // src/game/utils.ts
 import { Sprite, Graphics, Application } from 'pixi.js';
-import { PlayerStats } from './../types/types';
+import { PlayerStats, WaveConfig } from './../types/types';
 import { BASE_AURA_RADIUS } from './config';
 import { aura } from './entities';
 
@@ -50,4 +50,30 @@ export const dispatchPlayerHealthUpdate = (playerStats: PlayerStats) => {
             }
         }
     }));
+};
+
+export const generateWaveConfig = (waveIndex: number): WaveConfig => {
+    const waveNum = waveIndex + 1; // (Починаємо з хвилі 1)
+
+    // Кожні 5 хвиль - це хвиля босів
+    if (waveNum % 5 === 0) {
+        return {
+            totalEnemies: 1 + Math.floor(waveIndex / 5), // Кількість босів збільшується
+            spawnIntervalMs: 1000,
+            enemiesPerSpawn: 1,
+            isBossWave: true,
+        };
+    }
+
+    // Звичайна хвиля
+    const totalEnemies = 10 + waveIndex * 3; // +3 вороги за кожну хвилю
+    const spawnIntervalMs = Math.max(200, 1000 - waveIndex * 20); // Швидкість спавну (але не швидше 200ms)
+    const enemiesPerSpawn = 1 + Math.floor(waveIndex / 3); // +1 за пачку кожні 3 хвилі
+
+    return {
+        totalEnemies,
+        spawnIntervalMs,
+        enemiesPerSpawn,
+        isBossWave: false,
+    };
 };
