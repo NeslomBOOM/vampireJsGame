@@ -14,6 +14,7 @@ export interface Enemy extends Sprite {
     isChargingAttack: boolean;
     chargeTimer: number;
     hitbox: Graphics;
+    isBoss?: boolean;
 }
 
 export interface ExperienceGem extends Sprite { xpValue: number }
@@ -48,7 +49,21 @@ export type GameStatus = "LOADING" | "RUNNING" | "PAUSED" | "GAME_OVER";
 // Стан гри (тепер об'єднує все)
 export interface GameState {
     playerStats: PlayerStats;
-    spawnTimer: number;
     isPaused: boolean
-    bossSpawnTimer: number;
+
+    // --- Поля для хвиль ---
+    currentWaveIndex: number;    // Індекс поточної хвилі (0, 1, 2...)
+    waveSpawnTimer: number;
+    enemiesSpawnedThisWave: number;
+    waveStatus: 'SPAWNING' | 'WAITING' | 'BETWEEN_WAVES';
+
+    // Зберігаємо тут параметри поточної, згенерованої хвилі
+    currentWaveConfig: WaveConfig;
 }
+
+export type WaveConfig = {
+    totalEnemies: number;
+    spawnIntervalMs: number;
+    enemiesPerSpawn: number;
+    isBossWave: boolean;
+};

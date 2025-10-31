@@ -13,7 +13,7 @@ import { updatePlayer } from '../game/logic/playerLogic';
 import { updateEnemies } from '../game/logic/enemyLogic';
 import { updateWhip, updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
 import { updateGems, updateHealthPacks } from '../game/logic/itemLogic';
-import { createHitbox, redrawAura } from '../game/utils';
+import { createHitbox, redrawAura, generateWaveConfig } from '../game/utils';
 
 // --- React Компонент ---
 const GameCanvas: React.FC = () => {
@@ -25,8 +25,15 @@ const GameCanvas: React.FC = () => {
     const gameStateRef = useRef<GameState>({
         isPaused: false,
         playerStats: { ...initialPlayerStats },
-        spawnTimer: 0,
-        bossSpawnTimer: 0
+
+        // --- Оновлений початковий стан ---
+        currentWaveIndex: 0,
+        waveSpawnTimer: 0,
+        enemiesSpawnedThisWave: 0,
+        waveStatus: 'SPAWNING',
+
+        // Генеруємо конфіг для Хвилі 0
+        currentWaveConfig: generateWaveConfig(0),
     });
 
     useEffect(() => {
@@ -41,8 +48,14 @@ const GameCanvas: React.FC = () => {
         gameStateRef.current = {
             isPaused: false,
             playerStats: { ...initialPlayerStats },
-            spawnTimer: 0,
-            bossSpawnTimer: 0
+
+            currentWaveIndex: 0,
+            waveSpawnTimer: 0,
+            enemiesSpawnedThisWave: 0,
+            waveStatus: 'SPAWNING', // Починаємо одразу зі спавну
+
+            // Генеруємо конфіг для найпершої хвилі (хвилі 0)
+            currentWaveConfig: generateWaveConfig(0)
         };
         const gameState = gameStateRef.current;
         const playerStats = gameState.playerStats;
