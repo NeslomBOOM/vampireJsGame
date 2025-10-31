@@ -1,1 +1,0 @@
-export type GameState = 'LOADING' | 'MAIN_MENU' | 'PLAYING' | 'GAME_OVER';

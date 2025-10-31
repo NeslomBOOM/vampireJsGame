@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Assets } from 'pixi.js';
-import {GameState} from "./types/type.ts";
+import {GameState} from "./types/types.ts";
 
 // Імпортуємо ВСІ наші компоненти
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import MainMenu from './components/MainMenu/MainMenu';
 import GameCanvas from './components/GameCanvas';
-import LevelUpScreen from './LevelUpScreen';
+import LevelUpScreen from './components/LevelUpScreen/LevelUpScreen.tsx';
 import GameOverScreen from './components/GameOverScreen/GameOverScreen';
 
 import './index.css';
@@ -16,11 +16,12 @@ const loadGameAssets = async () => {
     try {
         Assets.add({ alias: 'player', src: 'player.png' });
         Assets.add({ alias: 'enemy', src: 'enemy.png' });
+        Assets.add({ alias: 'boss', src: 'boss.png' });
         Assets.add({ alias: 'gem', src: 'gem.png' });
         Assets.add({ alias: 'heart', src: 'heart.png' });
         Assets.add({ alias: 'aura', src: 'aura.png' });
 
-        await Assets.load(['player', 'enemy', 'gem', 'heart', 'aura']);
+        await Assets.load(['player', 'enemy', 'boss', 'gem', 'heart', 'aura']);
 
     } catch (e) {
         console.error("Error loading assets:", e);
@@ -47,7 +48,7 @@ const Game: React.FC = () => {
         const minTimePromise = new Promise(resolve => setTimeout(resolve, 2000));
 
         Promise.all([assetLoadPromise, minTimePromise]).then(() => {
-            setGameState('MAIN_MENU');
+            return setGameState('MAIN_MENU');
         });
 
     }, []);
@@ -97,7 +98,6 @@ const Game: React.FC = () => {
             window.removeEventListener('game-over', handleGameOver);
         };
 
-        // Цей ефект перезапуститься, коли 'gameState' або 'xpToNextLevel' зміниться
     }, [gameState, xpToNextLevel]);
 
 
@@ -129,7 +129,6 @@ const Game: React.FC = () => {
     return (
         <div className="app-container">
 
-            {/* 1. Потік програми (з Game.tsx) */}
             {gameState === 'LOADING' && <LoadingScreen />}
             {gameState === 'MAIN_MENU' && <MainMenu onStartGame={handleStartGame} />}
             {gameState === 'GAME_OVER' && <GameOverScreen onRestart={handleRestart} />}
@@ -159,8 +158,6 @@ const Game: React.FC = () => {
                         <p className="hp-text">HP: {playerHealth.current} / {playerHealth.max}</p>
                     </div>
 
-                    {/* 3. Модальне вікно Level Up (з App.tsx) */}
-                    {/* Воно показується ПОВЕРХ гри, коли isLevelingUp = true */}
                     {isLevelingUp && (
                         <LevelUpScreen onUpgradeSelected={handleUpgradeSelected} />
                     )}
