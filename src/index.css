@@ -37,7 +37,6 @@ body, html, #root {
     pointer-events: none;
 }
 
-/* (!!!) ОСЬ ТУТ ЗМІНИ (!!!) */
 /* Всі елементи HUD будуть по центру */
 .xp-bar-container,
 .hp-bar-container,
