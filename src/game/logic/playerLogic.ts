@@ -38,8 +38,7 @@ export const updatePlayer = (player: Player, playerStats: PlayerStats, ticker: T
         aura.x = player.x;
         aura.y = player.y;
 
-        aura.angle += 3 * ticker.deltaTime;
-        //aura.rotation += 0.05 * ticker.deltaTime;
+        aura.rotation += 0.01 * ticker.deltaTime;
     }
 
     // --- Напрямок погляду ---
