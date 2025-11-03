@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Assets } from 'pixi.js';
-import {GameState} from "./types/types.ts";
 
 // Імпортуємо ВСІ наші компоненти
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import MainMenu from './components/MainMenu/MainMenu';
 import GameCanvas from './components/GameCanvas';
-import LevelUpScreen from './components/LevelUpScreen/LevelUpScreen.tsx';
+import LevelUpScreen from './components/LevelUpScreen/LevelUpScreen';
 import GameOverScreen from './components/GameOverScreen/GameOverScreen';
 
 import './index.css';
 
-// --- Функція завантаження ассетів  ---
 const loadGameAssets = async () => {
     try {
+        // Створюємо список всіх асетів
         const assets = [
             { alias: 'player', src: 'player.png' },
             { alias: 'enemy', src: 'enemy.png' },
@@ -22,12 +21,15 @@ const loadGameAssets = async () => {
             { alias: 'gem_boss', src: 'gem_boss.png' },
             { alias: 'heart', src: 'heart.png' },
             { alias: 'aura', src: 'aura.png' },
-            { alias: 'background', src: 'background.png' }
+            { alias: 'background_tile', src: 'background_tile.png' },
+            { alias: 'attack_slash', src: 'attack_slash.png' }
         ];
 
         const assetsToLoad = [];
+
         for (const asset of assets) {
             if (!Assets.cache.has(asset.alias)) {
+                // Додаємо його, ТІЛЬКИ ЯКЩО не існує
                 Assets.add(asset);
             }
             assetsToLoad.push(asset.alias);
@@ -41,12 +43,10 @@ const loadGameAssets = async () => {
 };
 
 
-// Це наш НОВИЙ головний компонент
 const Game: React.FC = () => {
-    // --- Стан потоку програми (з Game.tsx) ---
-    const [gameState, setGameState] = useState<GameState>('LOADING');
+    const [gameState, setGameState] = useState<'LOADING' | 'MAIN_MENU' | 'PLAYING' | 'GAME_OVER'>('LOADING');
 
-    // --- Ігрові стани (з вашого App.tsx) ---
+    // --- Ігрові стани ---
     const [currentXP, setCurrentXP] = useState(0);
     const [currentLevel, setCurrentLevel] = useState(1);
     const xpToNextLevel = currentLevel * 100;
@@ -57,33 +57,31 @@ const Game: React.FC = () => {
     useEffect(() => {
         const assetLoadPromise = loadGameAssets();
 
+        // Мінімальний час завантаження
         const minTimePromise = new Promise(resolve => setTimeout(resolve, 2000));
 
         Promise.all([assetLoadPromise, minTimePromise]).then(() => {
-            return setGameState('MAIN_MENU');
+            setGameState('MAIN_MENU');
         });
 
     }, []);
 
 
-    // Цей ефект буде вмикатись і вимикатись разом зі станом 'PLAYING'
+    // --- Ефект 2: Ігрові слухачі ---
     useEffect(() => {
-
-        // Якщо ми не граємо (напр. в меню), слухачі не потрібні
         if (gameState !== 'PLAYING') {
-            return; // Виходимо
+            return; // Виходимо, якщо ми не в грі
         }
 
-        // Всі функції-обробники з вашого App.tsx
         const handleXPGained = (event: Event) => {
             const { amount } = (event as CustomEvent).detail;
             setCurrentXP(prevXP => {
                 const newXP = prevXP + amount;
                 if (newXP >= xpToNextLevel) {
                     setCurrentLevel(prevLevel => prevLevel + 1);
-                    setIsLevelingUp(true); // <--- Вмикаємо екран Level Up
+                    setIsLevelingUp(true);
                     window.dispatchEvent(new Event('pause-game'));
-                    return newXP - xpToNextLevel; // Переносимо залишок XP
+                    return newXP - xpToNextLevel;
                 }
                 return newXP;
             });
@@ -93,22 +91,19 @@ const Game: React.FC = () => {
             setPlayerHealth(health);
         };
         const handleGameOver = () => {
-            setGameState('GAME_OVER'); // <--- Вмикаємо екран Game Over
+            setGameState('GAME_OVER');
             window.dispatchEvent(new Event('pause-game'));
         };
 
-        // Вмикаємо слухачі, коли gameState === 'PLAYING'
         window.addEventListener('xp-gained', handleXPGained);
         window.addEventListener('player-hit', handlePlayerHit);
         window.addEventListener('game-over', handleGameOver);
 
-        // Дуже важливо: вимикаємо слухачі, коли виходимо зі стану 'PLAYING'
         return () => {
             window.removeEventListener('xp-gained', handleXPGained);
             window.removeEventListener('player-hit', handlePlayerHit);
             window.removeEventListener('game-over', handleGameOver);
         };
-
     }, [gameState, xpToNextLevel]);
 
 
@@ -126,12 +121,10 @@ const Game: React.FC = () => {
     };
 
     const handleRestart = () => {
-        // Скидаємо всі ігрові стани до початкових
         setCurrentXP(0);
         setCurrentLevel(1);
         setPlayerHealth({ current: 20, max: 20 });
         setIsLevelingUp(false);
-
         setGameState('PLAYING');
     };
 
@@ -147,9 +140,10 @@ const Game: React.FC = () => {
 
             {gameState === 'PLAYING' && (
                 <>
+                    {/* GameCanvas тепер керує лише Pixi */}
                     <GameCanvas/>
 
-                    {/* Ваш ігровий UI (з App.tsx) */}
+                    {/* Ігровий UI залишається в React */}
                     <div className="ui-overlay">
                         <h1 className="level-text">Рівень: {currentLevel}</h1>
                         <div className="xp-bar-container">
@@ -169,6 +163,7 @@ const Game: React.FC = () => {
                         <p className="hp-text">HP: {playerHealth.current} / {playerHealth.max}</p>
                     </div>
 
+                    {/* Модальне вікно Level Up */}
                     {isLevelingUp && (
                         <LevelUpScreen onUpgradeSelected={handleUpgradeSelected} />
                     )}
@@ -179,3 +174,4 @@ const Game: React.FC = () => {
 }
 
 export default Game;
+

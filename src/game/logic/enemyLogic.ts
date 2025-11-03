@@ -20,13 +20,13 @@ const spawnEnemy = (app: Application, count: number) => {
         const enemy = Sprite.from('enemy') as Enemy;
         enemy.anchor.set(0.5);
         enemy.scale.set(0.15);
-        enemy.speed = 2;
-        enemy.health = 3;
+        enemy.speed = 2.5;
+        enemy.health = 4;
         enemy.damageCooldown = 0;
         enemy.isChargingAttack = false;
         enemy.chargeTimer = 0;
 
-        enemy.hitbox = createHitbox(ENEMY_HITBOX_SIZE, 0xFF0000); // Невидимий червоний
+        enemy.hitbox = createHitbox(ENEMY_HITBOX_SIZE, ENEMY_HITBOX_SIZE, 0xFF0000);
 
         // Логіка спавну за межами екрану
         const side = Math.floor(Math.random() * 4);
@@ -59,9 +59,6 @@ const spawnEnemy = (app: Application, count: number) => {
     }
 };
 
-// --- Спавн Боса ---
-// !!! ДОДАНО: функція spawnBoss (вона була відсутня у вашому коді) !!!
-// !!! ВИПРАВЛЕНО: 'count' додано як параметр !!!
 const spawnBoss = (app: Application, count: number) => {
     for (let i = 0; i < count; i++) {
         const boss = Sprite.from('boss') as Enemy;
@@ -132,13 +129,13 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
     else if (gameState.waveStatus === 'WAITING') {
         if (enemies.length === 0) {
             // Зачищено, починаємо перерву
-            gameState.waveStatus = 'BETWEEN_WAVES';
+            gameState.waveStatus = 'BETWEEN_Waves';
             gameState.waveSpawnTimer = 0;
         }
     }
 
     // --- СТАН 3: ПЕРЕРВА МІЖ ХВИЛЯМИ ---
-    else if (gameState.waveStatus === 'BETWEEN_WAVES') {
+    else if (gameState.waveStatus === 'BETWEEN_Waves') {
         gameState.waveSpawnTimer += ticker.deltaMS;
 
         if (gameState.waveSpawnTimer >= TIME_BETWEEN_WAVES_MS) { // TIME_BETWEEN_WAVES_MS з config.ts

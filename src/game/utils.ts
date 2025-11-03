@@ -1,7 +1,5 @@
-// src/game/utils.ts
 import { Sprite, Graphics, Application } from 'pixi.js';
-import { PlayerStats, WaveConfig } from './../types/types';
-import { BASE_AURA_RADIUS } from './config';
+import type { PlayerStats, GameState, WaveConfig } from './../types/types';
 import { aura } from './entities';
 
 // Перевірка зіткнення
@@ -17,24 +15,25 @@ export const checkCollision = (obj1: Sprite | Graphics, obj2: Sprite | Graphics)
         bounds1.y + bounds1.height > bounds2.y;
 };
 
-// Оновлення розміру аури
+// Оновлення розміру аури (Виправлено)
 export const redrawAura = (playerStats: PlayerStats) => {
     if (aura) {
-        const newScale = playerStats.auraSize / BASE_AURA_RADIUS;
-        aura.scale.set(newScale);
+        const diameter = playerStats.auraSize * 2;
+        aura.width = diameter;
+        aura.height = diameter;
     }
 };
 
-// Створення хітбоксу
-export const createHitbox = (size: number, color: number = 0xFFFFFF): Graphics => {
+// Створення хітбоксу (Виправлено: приймає width і height)
+export const createHitbox = (width: number, height: number, color: number = 0xFFFFFF): Graphics => {
     const hitbox = new Graphics();
-    hitbox.rect(-size / 2, -size / 2, size, size)
+    hitbox.rect(-width / 2, -height / 2, width, height)
         .fill({ color, alpha: 0 }); // alpha: 0 для невидимості
     return hitbox;
 };
 
 // Завершення гри
-export const triggerGameOver = (app: Application, gameState: { isPaused: boolean }) => {
+export const triggerGameOver = (app: Application, gameState: GameState) => {
     window.dispatchEvent(new Event('game-over'));
     app.ticker.stop();
     gameState.isPaused = true;
@@ -52,23 +51,22 @@ export const dispatchPlayerHealthUpdate = (playerStats: PlayerStats) => {
     }));
 };
 
+// Генератор хвиль (без змін)
 export const generateWaveConfig = (waveIndex: number): WaveConfig => {
-    const waveNum = waveIndex + 1; // (Починаємо з хвилі 1)
+    const waveNum = waveIndex + 1;
 
-    // Кожні 5 хвиль - це хвиля босів
     if (waveNum % 5 === 0) {
         return {
-            totalEnemies: 1 + Math.floor(waveIndex / 5), // Кількість босів збільшується
-            spawnIntervalMs: 1000,
+            totalEnemies: 1 + Math.floor(waveIndex / 5),
+            spawnIntervalMs: 800,
             enemiesPerSpawn: 1,
             isBossWave: true,
         };
     }
 
-    // Звичайна хвиля
-    const totalEnemies = 10 + waveIndex * 3; // +3 вороги за кожну хвилю
-    const spawnIntervalMs = Math.max(200, 1000 - waveIndex * 20); // Швидкість спавну (але не швидше 200ms)
-    const enemiesPerSpawn = 1 + Math.floor(waveIndex / 3); // +1 за пачку кожні 3 хвилі
+    const totalEnemies = 10 + waveIndex * 3;
+    const spawnIntervalMs = Math.max(200, 1000 - waveIndex * 20);
+    const enemiesPerSpawn = 1 + Math.floor(waveIndex / 3);
 
     return {
         totalEnemies,
