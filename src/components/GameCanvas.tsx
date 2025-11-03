@@ -11,7 +11,7 @@ import { setAura, clearAllEntities } from '../game/entities';
 import { setupInputListeners, removeInputListeners } from '../game/input';
 import { updatePlayer } from '../game/logic/playerLogic';
 import { updateEnemies } from '../game/logic/enemyLogic';
-import { updateWhip, updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
+import updateBasicAttack, { updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
 import { updateGems, updateHealthPacks } from '../game/logic/itemLogic';
 import { createHitbox, redrawAura, generateWaveConfig } from '../game/utils';
 
@@ -26,14 +26,10 @@ const GameCanvas: React.FC = () => {
     const gameStateRef = useRef<GameState>({
         isPaused: false,
         playerStats: { ...initialPlayerStats },
-
-        // --- Оновлений початковий стан ---
         currentWaveIndex: 0,
         waveSpawnTimer: 0,
         enemiesSpawnedThisWave: 0,
         waveStatus: 'SPAWNING',
-
-        // Генеруємо конфіг для Хвилі 0
         currentWaveConfig: generateWaveConfig(0),
     });
 
@@ -49,13 +45,10 @@ const GameCanvas: React.FC = () => {
         gameStateRef.current = {
             isPaused: false,
             playerStats: { ...initialPlayerStats },
-
             currentWaveIndex: 0,
             waveSpawnTimer: 0,
             enemiesSpawnedThisWave: 0,
-            waveStatus: 'SPAWNING', // Починаємо одразу зі спавну
-
-            // Генеруємо конфіг для найпершої хвилі (хвилі 0)
+            waveStatus: 'SPAWNING',
             currentWaveConfig: generateWaveConfig(0)
         };
         const gameState = gameStateRef.current;
@@ -73,35 +66,48 @@ const GameCanvas: React.FC = () => {
             if (!app.ticker.started) app.ticker.start();
         };
 
+
         const handleApplyUpgrade = (event: Event) => {
             const { type } = (event as CustomEvent).detail;
+            console.log("Applying upgrade:", type); // Для відладки
             switch (type) {
-                case 'player_speed': playerStats.speed += 1; break;
-                case 'aura_damage': playerStats.auraDamage += 1; break;
+                // Гравець
+                case 'player_speed': playerStats.speed += 0.5; break;
+
+                // Аура
+                case 'aura_damage':
+                    if (playerStats.auraDamage === 0) {
+                        playerStats.auraDamage = 0.5; // Активація
+                    } else {
+                        playerStats.auraDamage += 0.5;
+                    }
+                    break;
                 case 'aura_size':
-                    playerStats.auraSize *= 1.2;
+                    playerStats.auraSize *= 1.1; // 20% збільшення
                     redrawAura(playerStats);
                     break;
-                case 'whip_upgrade':
-                    if (playerStats.whipLevel === 0) playerStats.whipTimer = playerStats.whipCooldown; // Миттєва атака при апгрейді
-                    playerStats.whipLevel++;
-                    playerStats.whipDamage += 3;
-                    playerStats.whipCooldown *= 0.95;
+
+                // Нова Атака
+                case 'attack_damage':
+                    playerStats.attackDamage += 1;
                     break;
+                case 'attack_speed':
+                    playerStats.attackCooldown *= 0.85; // На 15% швидше
+                    break;
+
             }
         };
 
         const handleResize = () => {
             if (appRef.current && playerRef.current && !isCancelled) {
+                // (Виправлено: отримуємо app з рефу)
+                const app = appRef.current;
                 app.renderer.resize(window.innerWidth, window.innerHeight);
-                playerRef.current.x = app.screen.width / 2;
-                playerRef.current.y = app.screen.height / 2;
-                app.stage.x = 0;
-                app.stage.y = 0;
+
 
                 if (backgroundRef.current) {
-                    backgroundRef.current.width = appRef.current.screen.width;
-                    backgroundRef.current.height = appRef.current.screen.height;
+                    backgroundRef.current.width = app.screen.width;
+                    backgroundRef.current.height = app.screen.height;
                 }
             }
         };
@@ -120,14 +126,14 @@ const GameCanvas: React.FC = () => {
 
                 container.appendChild(app.renderer.canvas as HTMLCanvasElement);
 
-                const bgTexture = Assets.get('background');
+                const bgTexture = Assets.get('background_tile');
                 const background = new TilingSprite(
                     bgTexture,
                     app.screen.width,
                     app.screen.height
                 );
-                backgroundRef.current = background; // Зберігаємо в реф
-                app.stage.addChild(background); // Додаємо на сцену
+                backgroundRef.current = background;
+                app.stage.addChild(background);
 
                 // Створюємо гравця
                 const player = Sprite.from('player') as Player;
@@ -136,7 +142,10 @@ const GameCanvas: React.FC = () => {
                 player.x = app.screen.width / 2;
                 player.y = app.screen.height / 2;
                 player.vx = 0; player.vy = 0;
-                player.hitbox = createHitbox(PLAYER_HITBOX_SIZE, 0x00FF00); // Невидимий зелений
+
+                // --- !!! ВИПРАВЛЕНО ВИКЛИК createHitbox !!! ---
+                player.hitbox = createHitbox(PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE, 0x00FF00);
+
                 player.hitbox.x = player.x;
                 player.hitbox.y = player.y;
                 playerRef.current = player;
@@ -146,8 +155,8 @@ const GameCanvas: React.FC = () => {
                 auraSprite.anchor.set(0.5);
                 auraSprite.x = player.x;
                 auraSprite.y = player.y;
-                setAura(auraSprite); // Зберігаємо в entities.ts
-                redrawAura(playerStats);
+                setAura(auraSprite);
+                redrawAura(playerStats); // Встановлюємо початковий розмір
 
                 app.stage.addChild(auraSprite);
                 app.stage.addChild(player.hitbox);
@@ -159,32 +168,25 @@ const GameCanvas: React.FC = () => {
 
                     const player = playerRef.current;
 
-
                     if (playerStats.damageCooldown > 0) {
                         playerStats.damageCooldown -= ticker.deltaTime;
                     }
 
-                    // Кожен модуль оновлює свою частину гри
-                    updatePlayer(player, playerStats, ticker); // Рух
+                    updatePlayer(player, playerStats, ticker);
 
-                    // --- Оновлення зброї ---
-                    updateWhip(app, player, playerStats, ticker);
+                    // --- !!! ВИПРАВЛЕНО: updateWhip -> updateBasicAttack !!! ---
+                    updateBasicAttack(app, player, playerStats, ticker);
                     updateAuraDamage(playerStats);
                     updateActiveHitboxes(app, ticker);
 
-                    // --- Оновлення ворогів (які ЧИТАЮТЬ damageCooldown) ---
                     updateEnemies(app, player, gameState, ticker);
-
-                    // --- Оновлення предметів ---
                     updateGems(app, player);
                     updateHealthPacks(app, player, playerStats);
 
-                    // 1. Знаходимо центр екрану
+                    // --- Логіка Камери та Фону ---
                     const screenCenterX = app.screen.width / 2;
                     const screenCenterY = app.screen.height / 2;
 
-                    // 2. Зміщуємо 'сцену' (камеру) так,
-                    //    щоб гравець завжди був у центрі.
                     app.stage.x = screenCenterX - player.x;
                     app.stage.y = screenCenterY - player.y;
 
@@ -221,7 +223,7 @@ const GameCanvas: React.FC = () => {
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('pause-game', handlePause);
             window.removeEventListener('unpause-game', handleUnpause);
-            window.removeEventListener('apply-upgrade', handleApplyUpgrade);
+            window.addEventListener('apply-upgrade', handleApplyUpgrade);
 
             backgroundRef.current = null;
             playerRef.current = null;
@@ -229,11 +231,8 @@ const GameCanvas: React.FC = () => {
             const appToDestroy = appRef.current;
             if (appToDestroy) {
                 try {
-                    // Спочатку очищуємо всі сутності зі сцени
                     clearAllEntities(appToDestroy);
-
                     if (appToDestroy.ticker?.started) appToDestroy.ticker.stop();
-
                     if (appToDestroy.renderer) {
                         appToDestroy.destroy(true, { children: true, texture: false });
                     }

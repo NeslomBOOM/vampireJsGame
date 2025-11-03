@@ -4,7 +4,7 @@ import { Sprite, Graphics } from 'pixi.js';
 export interface Player extends Sprite {
     vx: number;
     vy: number;
-    hitbox: Graphics;
+    hitbox: Hitbox; // Використовуємо наш новий тип Hitbox
 }
 
 export interface Enemy extends Sprite {
@@ -13,17 +13,25 @@ export interface Enemy extends Sprite {
     damageCooldown: number;
     isChargingAttack: boolean;
     chargeTimer: number;
-    hitbox: Graphics;
+    hitbox: Hitbox; // Також використовуємо Hitbox
     isBoss?: boolean;
 }
 
 export interface ExperienceGem extends Sprite { xpValue: number }
 export interface HealthPack extends Sprite { healAmount: number }
 
-export interface Hitbox extends Graphics {
-    lifetime: number;
+// --- Аура ---
+export interface Aura extends Sprite {
     damage: number;
-    enemiesHit: Enemy[];
+}
+
+// --- Хітбокси ---
+// (Цей тип тепер універсальний)
+export interface Hitbox extends Graphics {
+    damage?: number;       // Шкода (опціонально)
+    lifetime?: number;     // Час життя (опціонально)
+    enemiesHit?: Enemy[];  // Кого вже вдарили (опціонально)
+    visual?: Sprite;       // Візуальний ефект (опціонально)
 }
 
 // --- Стан та Конфігурація ---
@@ -34,13 +42,13 @@ export interface PlayerStats {
     damageCooldown: number;
     auraDamage: number;
     auraSize: number;
-    whipLevel: number;
-    whipDamage: number;
-    whipCooldown: number;
-    whipTimer: number;
     playerFacing: 'right' | 'left';
-    whipHitboxWidth: number;
-    whipHitboxHeight: number;
+    attackLevel: number;
+    attackDamage: number;
+    attackCooldown: number;
+    attackTimer: number;
+    attackHitboxWidth: number;
+    attackHitboxHeight: number;
 }
 
 // Можливі статуси гри
@@ -49,15 +57,11 @@ export type GameStatus = "LOADING" | "RUNNING" | "PAUSED" | "GAME_OVER";
 // Стан гри (тепер об'єднує все)
 export interface GameState {
     playerStats: PlayerStats;
-    isPaused: boolean
-
-    // --- Поля для хвиль ---
-    currentWaveIndex: number;    // Індекс поточної хвилі (0, 1, 2...)
+    isPaused: boolean;
+    currentWaveIndex: number;
     waveSpawnTimer: number;
     enemiesSpawnedThisWave: number;
-    waveStatus: 'SPAWNING' | 'WAITING' | 'BETWEEN_WAVES';
-
-    // Зберігаємо тут параметри поточної, згенерованої хвилі
+    waveStatus: 'SPAWNING' | 'WAITING' | 'BETWEEN_Waves';
     currentWaveConfig: WaveConfig;
 }
 
