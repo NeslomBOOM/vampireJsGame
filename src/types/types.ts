@@ -1,7 +1,7 @@
-import { Sprite, Graphics } from 'pixi.js';
+import {Sprite, Graphics, AnimatedSprite} from 'pixi.js';
 
 // --- Сутності ---
-export interface Player extends Sprite {
+export interface Player extends AnimatedSprite {
     vx: number;
     vy: number;
     hitbox: Hitbox; // Використовуємо наш новий тип Hitbox
@@ -15,6 +15,10 @@ export interface Enemy extends Sprite {
     chargeTimer: number;
     hitbox: Hitbox; // Також використовуємо Hitbox
     isBoss?: boolean;
+
+    maxHealth: number;
+    healthBarBg: Graphics; // Фон (червоний)
+    healthBarFg: Graphics;
 }
 
 export interface ExperienceGem extends Sprite { xpValue: number }
@@ -26,7 +30,6 @@ export interface Aura extends Sprite {
 }
 
 // --- Хітбокси ---
-// (Цей тип тепер універсальний)
 export interface Hitbox extends Graphics {
     damage?: number;       // Шкода (опціонально)
     lifetime?: number;     // Час життя (опціонально)
