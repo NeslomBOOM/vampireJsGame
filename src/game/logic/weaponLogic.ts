@@ -28,7 +28,7 @@ const updateBasicAttack = (app: Application, player: Player, playerStats: Player
     ) as Hitbox;
 
 
-    const offsetX = (playerStats.attackHitboxWidth / 2) + 40;
+    const offsetX = (playerStats.attackHitboxWidth / 2) + 30;
 
     if (player.scale.x > 0) {
         attackVisual.x = player.x - offsetX;
@@ -52,7 +52,6 @@ const updateBasicAttack = (app: Application, player: Player, playerStats: Player
     hitbox.visual = attackVisual;
 
     app.stage.addChild(attackVisual);
-    // Додаємо невидимий хітбокс на сцену, щоб 'checkCollision' працював
     app.stage.addChild(hitbox);
 
     activeHitboxes.push(hitbox);
@@ -78,7 +77,6 @@ export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
                 if (enemy.damageCooldown <= 0 && checkCollision(hitbox, enemy.hitbox)) {
                     enemy.health -= hitbox.damage;
                     enemy.damageCooldown = 20;
-                    enemy.tint = 0xFF0000;
                     hitbox.enemiesHit.push(enemy as Enemy);
                 }
             }
@@ -120,7 +118,6 @@ export const updateAuraDamage = (playerStats: PlayerStats) => {
         if (enemy.damageCooldown <= 0 && checkCollision(aura, enemy.hitbox)) {
             enemy.health -= (aura as Aura).damage;
             enemy.damageCooldown = ENEMY_AURA_COOLDOWN;
-            enemy.tint = 0xFF0000;
         }
     }
 };

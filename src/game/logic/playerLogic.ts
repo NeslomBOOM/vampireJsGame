@@ -8,16 +8,25 @@ export const updatePlayer = (player: Player, playerStats: PlayerStats, ticker: T
     player.vx = 0;
     player.vy = 0;
     let movingHorizontally = 0;
+    let isMoving = false;
 
-    if (keyboardState['KeyW'] || keyboardState['ArrowUp']) player.vy = -playerStats.speed;
-    if (keyboardState['KeyS'] || keyboardState['ArrowDown']) player.vy = playerStats.speed;
+    if (keyboardState['KeyW'] || keyboardState['ArrowUp']) {
+        player.vy = -playerStats.speed;
+        isMoving = true;
+    }
+    if (keyboardState['KeyS'] || keyboardState['ArrowDown']) {
+        player.vy = playerStats.speed;
+        isMoving = true;
+    }
     if (keyboardState['KeyA'] || keyboardState['ArrowLeft']) {
         player.vx = -playerStats.speed;
         movingHorizontally = -1;
+        isMoving = true;
     }
     if (keyboardState['KeyD'] || keyboardState['ArrowRight']) {
         player.vx = playerStats.speed;
         movingHorizontally = 1;
+        isMoving = true;
     }
 
     // Нормалізація діагонального руху
@@ -28,6 +37,16 @@ export const updatePlayer = (player: Player, playerStats: PlayerStats, ticker: T
 
     player.x += player.vx * ticker.deltaTime;
     player.y += player.vy * ticker.deltaTime;
+
+    if (isMoving) {
+        if (!player.playing) {
+            player.play();
+        }
+    } else {
+        if (player.playing) {
+            player.stop();
+        }
+    }
 
     // --- Оновлення позицій ---
     if (player.hitbox) {
@@ -54,9 +73,9 @@ export const updatePlayer = (player: Player, playerStats: PlayerStats, ticker: T
     if (playerStats.damageCooldown > 0) {
         playerStats.damageCooldown -= ticker.deltaTime;
         player.tint = 0xFF0000;
-        player.visible = Math.floor(playerStats.damageCooldown / 4) % 2 === 0;
+        player.alpha = player.alpha = (Math.floor(playerStats.damageCooldown / 4) % 2 === 0) ? 0.5 : 1.0
     } else {
         player.tint = 0xFFFFFF;
-        player.visible = true;
+        player.alpha = 1.0;
     }
 };

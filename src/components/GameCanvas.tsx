@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Sprite, Application, TilingSprite, Assets } from 'pixi.js';
+import { Sprite, AnimatedSprite , Application, TilingSprite, Assets } from 'pixi.js';
 
 import { Player, GameState } from '../types/types';
 import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
@@ -135,15 +135,28 @@ const GameCanvas: React.FC = () => {
                 backgroundRef.current = background;
                 app.stage.addChild(background);
 
+                const sheet = Assets.get('player_anim');
+
+                // 2. Вручну збираємо масив текстур з атласу,
+                //    використовуючи імена кадрів з вашого .json
+                const walkTextures = [
+                    sheet.textures['walk_down_01'],
+                    sheet.textures['walk_down_02'],
+                    sheet.textures['walk_down_03']
+                ];
+
                 // Створюємо гравця
-                const player = Sprite.from('player') as Player;
+                const player = new AnimatedSprite(walkTextures) as Player;
                 player.anchor.set(0.5);
                 player.scale.set(0.2);
                 player.x = app.screen.width / 2;
                 player.y = app.screen.height / 2;
                 player.vx = 0; player.vy = 0;
 
-                // --- !!! ВИПРАВЛЕНО ВИКЛИК createHitbox !!! ---
+                // Налаштування анімації
+                player.animationSpeed = 0.1; // Можна налаштувати
+                player.stop();
+
                 player.hitbox = createHitbox(PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE, 0x00FF00);
 
                 player.hitbox.x = player.x;

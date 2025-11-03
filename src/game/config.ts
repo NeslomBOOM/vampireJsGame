@@ -13,7 +13,7 @@ export const initialPlayerStats: PlayerStats = {
     auraSize: 80,
 
     attackLevel: 1,
-    attackDamage: 5,
+    attackDamage: 3,
     attackCooldown: 120,
     attackTimer: 0,
     attackHitboxWidth: 60,
@@ -31,3 +31,8 @@ export const BOSS_GEM_XP_VALUE = 100
 export const HEART_HEAL_AMOUNT = 2;
 export const HEART_DROP_CHANCE = 0.05; // 5%
 export const TIME_BETWEEN_WAVES_MS = 5000;
+
+export const ENEMY_HP_BAR_WIDTH = 100;
+export const ENEMY_HP_BAR_HEIGHT = 20;
+export const BOSS_HP_BAR_WIDTH = 100;
+export const BOSS_HP_BAR_HEIGHT = 8;

@@ -14,7 +14,6 @@ const loadGameAssets = async () => {
     try {
         // Створюємо список всіх асетів
         const assets = [
-            { alias: 'player', src: 'player.png' },
             { alias: 'enemy', src: 'enemy.png' },
             { alias: 'boss', src: 'boss.png' },
             { alias: 'gem', src: 'gem.png' },
@@ -22,7 +21,8 @@ const loadGameAssets = async () => {
             { alias: 'heart', src: 'heart.png' },
             { alias: 'aura', src: 'aura.png' },
             { alias: 'background_tile', src: 'background_tile.png' },
-            { alias: 'attack_slash', src: 'attack_slash.png' }
+            { alias: 'attack_slash', src: 'attack_slash.png' },
+            { alias: 'player_anim', src: 'walk_down_animation.json' }
         ];
 
         const assetsToLoad = [];
