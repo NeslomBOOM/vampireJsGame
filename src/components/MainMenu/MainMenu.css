@@ -1,41 +1,91 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+@font-face {
+    font-family: 'Alagard';
+    src: url('../../assets/fonts/alagard.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
 .menu-container {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
     align-items: center;
-    width: 100vw;
+    justify-content: center;
     height: 100vh;
-    background-color: #1a1a1a;
+    width: 100vw;
+    font-family: 'Press Start 2P', cursive;
     color: white;
-    font-family: 'Arial', sans-serif;
+
+    background-color: #0d0a0d;
+
+
+    background-image: url('../../assets/images/main_menu_background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.menu-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: rgba(10, 5, 15, 0.6);
+    padding: 2rem 4rem;
+    border-radius: 5px;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
 }
 
 .menu-title {
-    font-size: 5rem;
-    color: #e60000;
-    text-shadow: 2px 2px 8px #000;
+    font-family: 'Alagard', sans-serif;
+    font-size: 3rem;
+    font-weight: lighter;
+    color: #F7C96B;
+    user-select: none;
+
+    border: 2px solid #a07c3a;
+    padding: 0.5rem 1.5rem;
+    background: #1a1a1a;
+    margin-bottom: 3rem;
 }
 
-.menu-subtitle {
-    font-size: 1.2rem;
-    color: #ccc;
-    margin-top: -20px;
+.menu-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
 }
 
 .menu-button {
-    margin-top: 40px;
-    padding: 15px 30px;
+    font-family: 'Press Start 2P', cursive;
     font-size: 1.5rem;
-    font-weight: bold;
-    color: white;
-    background-color: #4CAF50; /* Зелений */
+    color: #F7C96B;
+    text-shadow: 2px 2px 0px #000;
+
+    background: none;
     border: none;
-    border-radius: 5px;
+    padding: 0.5rem;
     cursor: pointer;
-    transition: transform 0.2s, background-color 0.2s;
+
+    transition: all 0.2s ease;
 }
 
 .menu-button:hover {
-    background-color: #45a049;
+    color: #ffffff;
+    text-shadow:
+            2px 2px 0px #000,
+            0 0 15px #fff;
     transform: scale(1.05);
 }
+
+.menu-button.disabled {
+    color: #777;
+    cursor: not-allowed;
+    text-shadow: 2px 2px 0px #000;
+}
+
+.menu-button.disabled:hover {
+    color: #777;
+    text-shadow: 2px 2px 0px #000;
+    transform: none;
+}
+

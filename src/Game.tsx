@@ -29,7 +29,6 @@ const loadGameAssets = async () => {
 
         for (const asset of assets) {
             if (!Assets.cache.has(asset.alias)) {
-                // Додаємо його, ТІЛЬКИ ЯКЩО не існує
                 Assets.add(asset);
             }
             assetsToLoad.push(asset.alias);
