@@ -99,18 +99,15 @@ export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
 
 // --- Аура ---
 export const updateAuraDamage = (playerStats: PlayerStats) => {
-    // Спочатку перевіряємо, чи існує аура
     if (!aura) {
         return;
     }
 
-    // Якщо шкода аури 0 (на старті), ховаємо її
     if (playerStats.auraDamage === 0) {
         aura.visible = false;
         return;
     }
 
-    // Якщо шкода > 0, показуємо ауру і оновлюємо логіку
     aura.visible = true;
     (aura as Aura).damage = playerStats.auraDamage;
 

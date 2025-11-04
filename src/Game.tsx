@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Assets } from 'pixi.js';
 
+
 // Імпортуємо ВСІ наші компоненти
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import MainMenu from './components/MainMenu/MainMenu';
@@ -29,7 +30,6 @@ const loadGameAssets = async () => {
 
         for (const asset of assets) {
             if (!Assets.cache.has(asset.alias)) {
-                // Додаємо його, ТІЛЬКИ ЯКЩО не існує
                 Assets.add(asset);
             }
             assetsToLoad.push(asset.alias);
@@ -49,7 +49,7 @@ const Game: React.FC = () => {
     // --- Ігрові стани ---
     const [currentXP, setCurrentXP] = useState(0);
     const [currentLevel, setCurrentLevel] = useState(1);
-    const xpToNextLevel = currentLevel * 100;
+    const xpToNextLevel = currentLevel * 50;
     const [isLevelingUp, setIsLevelingUp] = useState(false);
     const [playerHealth, setPlayerHealth] = useState({ current: 20, max: 20 });
 
