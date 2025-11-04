@@ -1,7 +1,9 @@
 import React, { useRef, useEffect } from 'react';
+// !!! ВИПРАВЛЕНО: Додано AnimatedSprite
 import { Sprite, AnimatedSprite , Application, TilingSprite, Assets } from 'pixi.js';
 
-import { Player, GameState } from '../types/types';
+// !!! ВИПРАВЛЕНО: Додано Hitbox та Aura
+import { Player, GameState, Hitbox, Aura } from '../types/types';
 import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
 
 // --- Імпорти сутностей ---
@@ -11,9 +13,9 @@ import { setAura, clearAllEntities } from '../game/entities';
 import { setupInputListeners, removeInputListeners } from '../game/input';
 import { updatePlayer } from '../game/logic/playerLogic';
 import { updateEnemies } from '../game/logic/enemyLogic';
-import updateBasicAttack, { updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
+import { updateBasicAttack, updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
 import { updateGems, updateHealthPacks } from '../game/logic/itemLogic';
-import { createHitbox, redrawAura, generateWaveConfig } from '../game/utils';
+import { createHitbox, redrawAura, generateWaveConfig, dispatchPlayerHealthUpdate } from '../game/utils';
 
 // --- React Компонент ---
 const GameCanvas: React.FC = () => {
@@ -22,16 +24,21 @@ const GameCanvas: React.FC = () => {
     const playerRef = useRef<Player | null>(null);
     const backgroundRef = useRef<TilingSprite | null>(null);
 
-    // Створюємо реф для стану гри, щоб він був доступний в cleanup
-    const gameStateRef = useRef<GameState>({
-        isPaused: false,
-        playerStats: { ...initialPlayerStats },
-        currentWaveIndex: 0,
-        waveSpawnTimer: 0,
-        enemiesSpawnedThisWave: 0,
-        waveStatus: 'SPAWNING',
-        currentWaveConfig: generateWaveConfig(0),
-    });
+    // Функція для генерації початкового стану
+    function generateInitialGameState(): GameState {
+        return {
+            isPaused: false,
+            playerStats: { ...initialPlayerStats },
+            currentWaveIndex: 0,
+            waveSpawnTimer: 0,
+            enemiesSpawnedThisWave: 0,
+            waveStatus: 'SPAWNING',
+            currentWaveConfig: generateWaveConfig(0),
+        };
+    }
+
+    // Створюємо реф для стану гри
+    const gameStateRef = useRef<GameState>(generateInitialGameState());
 
     useEffect(() => {
         if (!pixiContainerRef.current) return;
@@ -41,16 +48,8 @@ const GameCanvas: React.FC = () => {
         const app = new Application();
         appRef.current = app;
 
-        // Скидаємо стан гри при кожному рендері (важливо для React HMR)
-        gameStateRef.current = {
-            isPaused: false,
-            playerStats: { ...initialPlayerStats },
-            currentWaveIndex: 0,
-            waveSpawnTimer: 0,
-            enemiesSpawnedThisWave: 0,
-            waveStatus: 'SPAWNING',
-            currentWaveConfig: generateWaveConfig(0)
-        };
+        gameStateRef.current = generateInitialGameState();
+
         const gameState = gameStateRef.current;
         const playerStats = gameState.playerStats;
 
@@ -66,24 +65,25 @@ const GameCanvas: React.FC = () => {
             if (!app.ticker.started) app.ticker.start();
         };
 
-
         const handleApplyUpgrade = (event: Event) => {
             const { type } = (event as CustomEvent).detail;
-            console.log("Applying upgrade:", type); // Для відладки
             switch (type) {
-                // Гравець
-                case 'player_speed': playerStats.speed += 0.5; break;
+                case 'player_speed':
+                    playerStats.speed += 0.5;
+                    break;
+                case 'player_health':
+                    playerStats.maxHealth += 5;
+                    playerStats.health += 5;
+                    dispatchPlayerHealthUpdate(playerStats); // Тепер ця функція імпортована
+                    break;
 
                 // Аура
                 case 'aura_damage':
-                    if (playerStats.auraDamage === 0) {
-                        playerStats.auraDamage = 0.5; // Активація
-                    } else {
-                        playerStats.auraDamage += 0.5;
-                    }
+                    if (playerStats.auraDamage === 0) playerStats.auraDamage = 0.5;
+                    else playerStats.auraDamage += 0.5;
                     break;
                 case 'aura_size':
-                    playerStats.auraSize *= 1.1; // 20% збільшення
+                    playerStats.auraSize *= 1.1;
                     redrawAura(playerStats);
                     break;
 
@@ -92,7 +92,7 @@ const GameCanvas: React.FC = () => {
                     playerStats.attackDamage += 1;
                     break;
                 case 'attack_speed':
-                    playerStats.attackCooldown *= 0.85; // На 15% швидше
+                    playerStats.attackCooldown *= 0.85;
                     break;
 
             }
@@ -100,16 +100,20 @@ const GameCanvas: React.FC = () => {
 
         const handleResize = () => {
             if (appRef.current && playerRef.current && !isCancelled) {
-                // (Виправлено: отримуємо app з рефу)
                 const app = appRef.current;
                 app.renderer.resize(window.innerWidth, window.innerHeight);
-
 
                 if (backgroundRef.current) {
                     backgroundRef.current.width = app.screen.width;
                     backgroundRef.current.height = app.screen.height;
                 }
             }
+        };
+
+        const handleStatsRequest = () => {
+            window.dispatchEvent(new CustomEvent('player-stats-response', {
+                detail: { stats: playerStats }
+            }));
         };
 
         // --- Ініціалізація гри ---
@@ -126,6 +130,7 @@ const GameCanvas: React.FC = () => {
 
                 container.appendChild(app.renderer.canvas as HTMLCanvasElement);
 
+                // --- Фон ---
                 const bgTexture = Assets.get('background_tile');
                 const background = new TilingSprite(
                     bgTexture,
@@ -135,41 +140,43 @@ const GameCanvas: React.FC = () => {
                 backgroundRef.current = background;
                 app.stage.addChild(background);
 
-                const sheet = Assets.get('player_anim');
 
-                // 2. Вручну збираємо масив текстур з атласу,
-                //    використовуючи імена кадрів з вашого .json
+                const sheet = Assets.get('player_anim');
+                // Збираємо кадри анімації з .json
                 const walkTextures = [
                     sheet.textures['walk_down_01'],
                     sheet.textures['walk_down_02'],
                     sheet.textures['walk_down_03']
                 ];
 
-                // Створюємо гравця
                 const player = new AnimatedSprite(walkTextures) as Player;
                 player.anchor.set(0.5);
-                player.scale.set(0.2);
+                player.scale.set(0.2); // Налаштуйте масштаб
                 player.x = app.screen.width / 2;
                 player.y = app.screen.height / 2;
                 player.vx = 0; player.vy = 0;
-
-                // Налаштування анімації
-                player.animationSpeed = 0.1; // Можна налаштувати
+                player.animationSpeed = 0.1;
                 player.stop();
 
-                player.hitbox = createHitbox(PLAYER_HITBOX_SIZE, PLAYER_HITBOX_SIZE, 0x00FF00);
+                player.hitbox = createHitbox(
+                    PLAYER_HITBOX_SIZE,
+                    PLAYER_HITBOX_SIZE,
+                    0x00FF00
+                ) as Hitbox;
+
 
                 player.hitbox.x = player.x;
                 player.hitbox.y = player.y;
                 playerRef.current = player;
 
-                // Створюємо ауру
-                const auraSprite = Sprite.from('aura') as Sprite;
+                // --- Створюємо ауру ---
+                const auraSprite = Sprite.from('aura') as Aura;
                 auraSprite.anchor.set(0.5);
                 auraSprite.x = player.x;
                 auraSprite.y = player.y;
+                auraSprite.damage = 0;
                 setAura(auraSprite);
-                redrawAura(playerStats); // Встановлюємо початковий розмір
+                redrawAura(playerStats);
 
                 app.stage.addChild(auraSprite);
                 app.stage.addChild(player.hitbox);
@@ -185,9 +192,8 @@ const GameCanvas: React.FC = () => {
                         playerStats.damageCooldown -= ticker.deltaTime;
                     }
 
-                    updatePlayer(player, playerStats, ticker);
+                    updatePlayer(player, playerStats, ticker); // Рух та анімація
 
-                    // --- !!! ВИПРАВЛЕНО: updateWhip -> updateBasicAttack !!! ---
                     updateBasicAttack(app, player, playerStats, ticker);
                     updateAuraDamage(playerStats);
                     updateActiveHitboxes(app, ticker);
@@ -219,6 +225,7 @@ const GameCanvas: React.FC = () => {
                 window.addEventListener('pause-game', handlePause);
                 window.addEventListener('unpause-game', handleUnpause);
                 window.addEventListener('apply-upgrade', handleApplyUpgrade);
+                window.addEventListener('request-player-stats', handleStatsRequest);
 
             } catch (err) {
                 console.error('Помилка під час ініціалізації Pixi:', err);
@@ -236,7 +243,8 @@ const GameCanvas: React.FC = () => {
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('pause-game', handlePause);
             window.removeEventListener('unpause-game', handleUnpause);
-            window.addEventListener('apply-upgrade', handleApplyUpgrade);
+            window.removeEventListener('apply-upgrade', handleApplyUpgrade);
+            window.removeEventListener('request-player-stats', handleStatsRequest);
 
             backgroundRef.current = null;
             playerRef.current = null;

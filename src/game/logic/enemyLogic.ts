@@ -1,4 +1,5 @@
 import { Ticker, Application, Sprite, Graphics } from 'pixi.js';
+// !!! 1. Player додано сюди
 import { Player, Enemy, ExperienceGem, HealthPack, GameState, Hitbox } from '../../types/types';
 import { enemies, gems, healthPacks } from '../entities';
 import { checkCollision, createHitbox, triggerGameOver, dispatchPlayerHealthUpdate, generateWaveConfig } from '../utils';
@@ -21,7 +22,7 @@ const createHealthBar = (width: number, height: number): { bg: Graphics, fg: Gra
     const bg = new Graphics();
     bg.rect(0, 0, width, height).fill(0xff0000); // Червоний фон
     bg.x = -width / 2;
-    bg.visible = true; // Видно одразу
+    bg.visible = true;
 
     const fg = new Graphics();
     fg.rect(0, 0, width, height).fill(0x00ff00); // Зелений
@@ -31,8 +32,8 @@ const createHealthBar = (width: number, height: number): { bg: Graphics, fg: Gra
     return { bg, fg };
 };
 
-// --- Спавн ---
-const spawnEnemy = (app: Application, count: number) => {
+
+const spawnEnemy = (app: Application, player: Player, count: number) => {
     for (let i = 0; i < count; i++) {
         const enemy = Sprite.from('enemy') as Enemy;
         enemy.anchor.set(0.5);
@@ -52,11 +53,7 @@ const spawnEnemy = (app: Application, count: number) => {
         const { bg, fg } = createHealthBar(ENEMY_HP_BAR_WIDTH, ENEMY_HP_BAR_HEIGHT);
 
         const scaledHeight = enemy.texture.height * enemy.scale.y;
-
-        //
-
         const yOffset = -scaledHeight / 2 - 180;
-
 
         bg.y = yOffset;
         fg.y = yOffset;
@@ -66,15 +63,15 @@ const spawnEnemy = (app: Application, count: number) => {
         enemy.healthBarBg = bg;
         enemy.healthBarFg = fg;
 
-        // Логіка спавну
-        const side = Math.floor(Math.random() * 4);
-        const screen = app.screen;
-        switch (side) {
-            case 0: enemy.x = Math.random() * screen.width; enemy.y = -scaledHeight / 2 - 10; break;
-            case 1: enemy.x = screen.width + (enemy.texture.width * enemy.scale.x) / 2 + 10; enemy.y = Math.random() * screen.height; break;
-            case 2: enemy.x = Math.random() * screen.width; enemy.y = screen.height + scaledHeight / 2 + 10; break;
-            case 3: enemy.x = -(enemy.texture.width * enemy.scale.x) / 2 - 10; enemy.y = Math.random() * screen.height; break;
-        }
+
+        const spawnDistanceX = (app.screen.width / 2) + 100;
+        const spawnDistanceY = (app.screen.height / 2) + 100;
+
+        // Генеруємо випадковий кут
+        const angle = Math.random() * Math.PI * 2;
+
+        enemy.x = player.x + Math.cos(angle) * spawnDistanceX;
+        enemy.y = player.y + Math.sin(angle) * spawnDistanceY;
 
         enemy.hitbox.x = enemy.x;
         enemy.hitbox.y = enemy.y;
@@ -85,7 +82,7 @@ const spawnEnemy = (app: Application, count: number) => {
     }
 };
 
-const spawnBoss = (app: Application, count: number) => {
+const spawnBoss = (app: Application, player: Player, count: number) => {
     for (let i = 0; i < count; i++) {
         const boss = Sprite.from('boss') as Enemy;
         boss.anchor.set(0.5);
@@ -107,8 +104,7 @@ const spawnBoss = (app: Application, count: number) => {
         const { bg, fg } = createHealthBar(BOSS_HP_BAR_WIDTH, BOSS_HP_BAR_HEIGHT);
 
         const scaledHeight = boss.texture.height * boss.scale.y;
-
-        const yOffset = -scaledHeight / 2 - 220;
+        const yOffset = -scaledHeight / 2 - 190;
 
         bg.y = yOffset;
         fg.y = yOffset;
@@ -118,15 +114,13 @@ const spawnBoss = (app: Application, count: number) => {
         boss.healthBarBg = bg;
         boss.healthBarFg = fg;
 
-        // Логіка спавну
-        const side = Math.floor(Math.random() * 4);
-        const screen = app.screen;
-        switch (side) {
-            case 0: boss.x = Math.random() * screen.width; boss.y = -scaledHeight / 2 - 10; break;
-            case 1: boss.x = screen.width + (boss.texture.width * boss.scale.x) / 2 + 10; boss.y = Math.random() * screen.height; break;
-            case 2: boss.x = Math.random() * screen.width; boss.y = screen.height + scaledHeight / 2 + 10; break;
-            case 3: boss.x = -(boss.texture.width * boss.scale.x) / 2 - 10; boss.y = Math.random() * screen.height; break;
-        }
+        const spawnDistanceX = (app.screen.width / 2) + 100;
+        const spawnDistanceY = (app.screen.height / 2) + 100;
+        const angle = Math.random() * Math.PI * 2;
+
+        boss.x = player.x + Math.cos(angle) * spawnDistanceX;
+        boss.y = player.y + Math.sin(angle) * spawnDistanceY;
+
 
         boss.hitbox.x = boss.x;
         boss.hitbox.y = boss.y;
@@ -138,11 +132,9 @@ const spawnBoss = (app: Application, count: number) => {
 };
 
 
-// --- Оновлення (рух, атака, смерть) ---
 export const updateEnemies = (app: Application, player: Player, gameState: GameState, ticker: Ticker) => {
     const { playerStats } = gameState;
 
-    // --- ЛОГІКА ХВИЛЬ ---
     const waveConfig = gameState.currentWaveConfig;
     if (!waveConfig) return;
 
@@ -152,8 +144,10 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             if (gameState.waveSpawnTimer >= waveConfig.spawnIntervalMs) {
                 gameState.waveSpawnTimer = 0;
                 const enemiesToSpawn = waveConfig.enemiesPerSpawn;
-                if (waveConfig.isBossWave) spawnBoss(app, enemiesToSpawn);
-                else spawnEnemy(app, enemiesToSpawn);
+
+                if (waveConfig.isBossWave) spawnBoss(app, player, enemiesToSpawn);
+                else spawnEnemy(app, player, enemiesToSpawn);
+
                 gameState.enemiesSpawnedThisWave += enemiesToSpawn;
             }
         } else {
@@ -177,20 +171,17 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
         }
     }
 
-    // --- Оновлення кожного ворога ---
     for (let i = enemies.length - 1; i >= 0; i--) {
         const enemy = enemies[i];
 
-        // Оновлення HP бару
         const healthPercent = Math.max(0, enemy.health / enemy.maxHealth);
         enemy.healthBarFg.width = enemy.healthBarBg.width * healthPercent;
 
-        // Оновлення кулдауну та кольору
         if (enemy.damageCooldown > 0) {
             enemy.damageCooldown -= ticker.deltaTime;
         }
 
-        // --- Рух до гравця ---
+
         const dx = player.x - enemy.x;
         const dy = player.y - enemy.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
@@ -203,8 +194,7 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
                 enemy.hitbox.y = enemy.y;
             }
         }
-        CSS
-        // --- Логіка зіткнення та атаки ---
+
         const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
         if (enemy.isChargingAttack) {
             enemy.chargeTimer -= ticker.deltaTime;
@@ -227,7 +217,6 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             enemy.chargeTimer = ENEMY_ATTACK_CHARGE_TIME;
         }
 
-        // --- Смерть ворога ---
         if (enemy.health <= 0) {
             let gemTexture = 'gem';
             let xpValue = GEM_XP_VALUE;

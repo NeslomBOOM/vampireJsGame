@@ -3,9 +3,9 @@ import { Ticker, Application, Sprite } from 'pixi.js';
 import type { Player, PlayerStats, Hitbox, Enemy, Aura } from '../../types/types';
 import { activeHitboxes, enemies, aura } from '../entities';
 import { checkCollision, createHitbox } from '../utils';
-import { ENEMY_AURA_COOLDOWN } from '../config';
+import { ENEMY_GENERAL_HIT_COOLDOWN } from '../config';
 
-const updateBasicAttack = (app: Application, player: Player, playerStats: PlayerStats, ticker: Ticker) => {
+export const updateBasicAttack = (app: Application, player: Player, playerStats: PlayerStats, ticker: Ticker) => {
     if (playerStats.attackTimer > 0) {
         playerStats.attackTimer -= ticker.deltaTime;
         return;
@@ -76,7 +76,7 @@ export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
                 }
                 if (enemy.damageCooldown <= 0 && checkCollision(hitbox, enemy.hitbox)) {
                     enemy.health -= hitbox.damage;
-                    enemy.damageCooldown = 20;
+                    enemy.damageCooldown = ENEMY_GENERAL_HIT_COOLDOWN;
                     hitbox.enemiesHit.push(enemy as Enemy);
                 }
             }
@@ -114,7 +114,7 @@ export const updateAuraDamage = (playerStats: PlayerStats) => {
     for (const enemy of enemies) {
         if (enemy.damageCooldown <= 0 && checkCollision(aura, enemy.hitbox)) {
             enemy.health -= (aura as Aura).damage;
-            enemy.damageCooldown = ENEMY_AURA_COOLDOWN;
+            enemy.damageCooldown = ENEMY_GENERAL_HIT_COOLDOWN;
         }
     }
 };

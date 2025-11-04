@@ -1,72 +1,88 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react';
+import { PlayerStats } from '../../types/types';
+import './LevelUpScreen.css';
+
+// --- Повний список УСІХ можливих покращень ---
+const allUpgrades = [
+    // Атака
+    { type: 'attack_damage', title: 'Сильніший Удар', description: '+3 до шкоди атаки' },
+    { type: 'attack_speed', title: 'Швидша Атака', description: '-15% часу перезарядки' },
+    // Аура
+    { type: 'aura_damage', title: 'Активація Аури', description: 'Починає завдавати шкоди' },
+    { type: 'aura_size', title: 'Більша Аура', description: '+10% до радіусу аури', requires: 'aura_damage' }, // <--- Залежність
+    // Гравець
+    { type: 'player_speed', title: 'Швидкість', description: '+0.5 до швидкості' },
+    { type: 'player_health', title: 'Більше Здоров\'я', description: '+5 до макс. HP' }
+];
 
 // Тип для 'props'
 interface Props {
-    onUpgradeSelected: (upgradeType: string) => void
+    onUpgradeSelected: (upgradeType: string) => void;
+    playerStats: PlayerStats;
 }
 
-interface UpgradeOption {
-    type: string;
-    title: string;
-    description: string;
-}
-
-// Повний список ВСІХ можливих покращень
-const allUpgrades: UpgradeOption[] = [
-    { type: 'attack_damage', title: 'Сильніший Удар', description: '+1 до шкоди атаки' },
-    { type: 'attack_speed', title: 'Швидша Атака', description: '+15% до швидкості атаки' },
-    { type: 'aura_damage', title: 'Активація Аури', description: 'Активує або посилює шкоду аури' },
-    { type: 'player_speed', title: 'Швидкість', description: '+0.5 до швидкості гравця' },
-    { type: 'aura_size', title: 'Більша Аура', description: '+10% до розміру аури' }
-    // Сюди можна додати більше опцій у майбутньому
-];
-
-// Алгоритм перемішування (Fisher-Yates)
-const shuffleArray = (array: UpgradeOption[]) => {
-    const newArray = [...array]; // Копіюємо, щоб не змінити оригінал
-    for (let i = newArray.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+// --- Функція для перемішування масиву (Fisher-Yates) ---
+const shuffleArray = (array: any[]) => {
+    let currentIndex = array.length, randomIndex;
+    while (currentIndex !== 0) {
+        randomIndex = Math.floor(Math.random() * currentIndex);
+        currentIndex--;
+        [array[currentIndex], array[randomIndex]] = [
+            array[randomIndex], array[currentIndex]
+        ];
     }
-    return newArray;
+    return array;
 };
 
-
-const LevelUpScreen: React.FC<Props> = ({ onUpgradeSelected }) => {
-
-    const [selectedUpgrades, setSelectedUpgrades] = useState<UpgradeOption[]>([]);
-
-    const handleSelect = (upgradeType: string) => {
-        console.log("Вибрано покращення:", upgradeType)
-        onUpgradeSelected(upgradeType)
-    }
+const LevelUpScreen: React.FC<Props> = ({ onUpgradeSelected, playerStats }) => {
+    const [options, setOptions] = useState<typeof allUpgrades>([]);
 
     useEffect(() => {
-        // Перемішуємо та беремо перші 3
-        const randomThree = shuffleArray(allUpgrades).slice(0, 3);
-        setSelectedUpgrades(randomThree);
-    }, []); // [] = запустити тільки один раз
+        const availableUpgrades = allUpgrades.filter(upgrade => {
+            if (upgrade.requires) {
+                if (upgrade.requires === 'aura_damage') {
+                    return playerStats.auraDamage > 0;
+                }
+            }
+
+            if (upgrade.type === 'aura_damage' && playerStats.auraDamage > 0) {
+                upgrade.title = 'Сильніша Аура';
+                upgrade.description = '+0.5 до шкоди аури';
+            }
+
+            return true;
+        });
+
+        setOptions(shuffleArray(availableUpgrades).slice(0, 3));
+
+    }, [playerStats]);
+
+    const handleSelect = (upgradeType: string) => {
+        onUpgradeSelected(upgradeType);
+    };
 
     return (
-        <div className="level-up-screen">
-            <h1>РІВЕНЬ ПІДВИЩЕНО!</h1>
-            <p>Оберіть покращення:</p>
+        <div className="level-up-overlay">
+            <div className="level-up-screen">
+                <h1 className="level-up-title">РІВЕНЬ ПІДВИЩЕНО!</h1>
+                <p className="level-up-subtitle">Оберіть покращення:</p>
 
-            {selectedUpgrades.map((upgrade) => (
-                <div
-                    key={upgrade.type} // Обов'язковий унікальний ключ
-                    className="level-up-card"
-                    onClick={() => handleSelect(upgrade.type)}
-                >
-                    <h3>{upgrade.title}</h3>
-                    <p>{upgrade.description}</p>
+                <div className="level-up-cards-container">
+                    {options.map((upgrade) => (
+                        <div
+                            key={upgrade.type}
+                            className="level-up-card"
+                            onClick={() => handleSelect(upgrade.type)}
+                        >
+                            <h3>{upgrade.title}</h3>
+                            <p>{upgrade.description}</p>
+                        </div>
+                    ))}
                 </div>
-            ))}
-
-
+            </div>
         </div>
-    )
-}
+    );
+};
 
-export default LevelUpScreen
+export default LevelUpScreen;
 

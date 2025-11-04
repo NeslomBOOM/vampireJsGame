@@ -1,4 +1,3 @@
-// src/game/entities.ts
 import { Enemy, ExperienceGem, HealthPack, Hitbox } from './../types/types';
 import { Sprite, Application } from 'pixi.js';
 
