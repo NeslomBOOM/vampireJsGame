@@ -1,5 +1,5 @@
 import React from 'react';
-import './../MainMenu/MainMenu.css';
+import './GameOverScreen.css';
 
 interface GameOverProps {
     onRestart: () => void;
@@ -7,11 +7,11 @@ interface GameOverProps {
 
 const GameOverScreen: React.FC<GameOverProps> = ({ onRestart }) => {
     return (
-        <div className="menu-container">
-            <h1 className="menu-title" style={{ color: '#b30000' }}>
+        <div className="game-over-container">
+            <h1 className="game-over-title">
                 ГРУ ЗАВЕРШЕНО
             </h1>
-            <button className="menu-button" onClick={onRestart}>
+            <button className="game-over-button" onClick={onRestart}>
                 СПРОБУВАТИ ЗНОВУ
             </button>
         </div>
@@ -19,3 +19,4 @@ const GameOverScreen: React.FC<GameOverProps> = ({ onRestart }) => {
 };
 
 export default GameOverScreen;
+
