@@ -25,13 +25,12 @@ export const updateHealthPacks = (app: Application, player: Player, playerStats:
         const heart = healthPacks[i];
         if (checkCollision(player.hitbox, heart)) {
 
-            // Лікуємо, але не більше maxHealth
             playerStats.health = Math.min(
                 playerStats.maxHealth,
                 playerStats.health + heart.healAmount
             );
 
-            dispatchPlayerHealthUpdate(playerStats); // Оновлюємо UI
+            dispatchPlayerHealthUpdate(playerStats);
 
             app.stage.removeChild(heart);
             heart.destroy();

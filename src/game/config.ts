@@ -1,7 +1,5 @@
-// src/game/config.ts
 import { PlayerStats } from './../types/types';
 
-// Початковий стан гравця
 export const initialPlayerStats: PlayerStats = {
     speed: 3,
     health: 20,
@@ -20,19 +18,22 @@ export const initialPlayerStats: PlayerStats = {
     attackHitboxHeight: 80,
 };
 
-// Константи гри
 export const PLAYER_HITBOX_SIZE = 30;
 export const ENEMY_HITBOX_SIZE = 25;
-export const PLAYER_IFRAMES = 90; // 1.5 секунди
-export const ENEMY_AURA_COOLDOWN = 30; // 0.5 секунди
-export const ENEMY_ATTACK_CHARGE_TIME = 1; // 1 кадр
+export const PLAYER_IFRAMES = 90;
+
+export const ENEMY_GENERAL_HIT_COOLDOWN = 10;
+
+export const ENEMY_ATTACK_CHARGE_TIME = 1;
 export const GEM_XP_VALUE = 10;
-export const BOSS_GEM_XP_VALUE = 100
+export const BOSS_GEM_XP_VALUE = 100;
 export const HEART_HEAL_AMOUNT = 2;
-export const HEART_DROP_CHANCE = 0.05; // 5%
+export const HEART_DROP_CHANCE = 0.05;
 export const TIME_BETWEEN_WAVES_MS = 5000;
 
+// --- Смужки HP ---
 export const ENEMY_HP_BAR_WIDTH = 100;
-export const ENEMY_HP_BAR_HEIGHT = 20;
-export const BOSS_HP_BAR_WIDTH = 100;
-export const BOSS_HP_BAR_HEIGHT = 8;
+export const ENEMY_HP_BAR_HEIGHT = 15;
+export const BOSS_HP_BAR_WIDTH = 75;
+export const BOSS_HP_BAR_HEIGHT = 7;
+

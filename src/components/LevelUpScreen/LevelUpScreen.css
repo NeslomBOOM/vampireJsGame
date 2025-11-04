@@ -1,0 +1,98 @@
+@font-face {
+    font-family: 'Alagard';
+    src: url('../../assets/fonts/alagard.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+.level-up-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    background-color: rgba(0, 0, 0, 0.6);
+
+    backdrop-filter: blur(8px);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    z-index: 100;
+}
+
+.level-up-screen {
+    font-family: 'Alagard', sans-serif;
+    color: #FFF;
+    text-align: center;
+
+    background: #1a1a1a;
+    border: 4px solid #c0c0c0;
+    box-shadow:
+            0 0 0 4px #1a1a1a,
+            0 0 20px rgba(255, 255, 255, 0.3);
+
+    padding: 2rem;
+    width: 80%;
+    max-width: 900px;
+
+    user-select: none;
+}
+
+.level-up-title {
+    font-size: 2.5rem;
+    color: #ffd700;
+    text-shadow:
+            3px 3px 0px #000,
+            -3px -3px 0px #000,
+            3px -3px 0px #000,
+            -3px 3px 0px #000;
+    margin-bottom: 0.5rem;
+}
+
+.level-up-subtitle {
+    font-size: 1.2rem;
+    color: #c0c0c0;
+    text-shadow: 2px 2px 0px #000;
+    margin-bottom: 2.5rem;
+}
+
+.level-up-cards-container {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.level-up-card {
+    background: #333;
+    border: 3px solid #777;
+    padding: 1.5rem;
+    width: 250px;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.level-up-card:hover {
+    background: #444;
+    border-color: #ffd700;
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+}
+
+.level-up-card h3 {
+    font-size: 1.1rem;
+    color: #fff;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+}
+
+.level-up-card p {
+    font-size: 0.9rem;
+    color: #ccc;
+    margin: 0;
+    line-height: 1.4;
+}
