@@ -27,7 +27,8 @@ const allGameAssets = [
     { alias: 'aura', src: 'aura.png' },
     { alias: 'background_tile', src: 'background_tile.png' },
     { alias: 'attack_slash', src: 'attack_slash.png' },
-    { alias: 'player_anim', src: 'walk_down_animation.json' }
+    { alias: 'player_anim', src: 'walk_down_animation.json' },
+    { alias: 'bat', src: 'bat.png' },
 ];
 
 const registerGameAssets = () => {

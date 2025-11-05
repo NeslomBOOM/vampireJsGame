@@ -21,30 +21,33 @@ export const updateBasicAttack = (app: Application, player: Player, playerStats:
     attackVisual.scale.set(0.3);
     attackVisual.tint = 0x00CCFF;
 
+    const hitboxWidth = playerStats.attackHitboxWidth * 1.5;
+
+
+    const offsetX = (playerStats.attackHitboxWidth / 2) * 0.5;
+
+
     const hitbox = createHitbox(
-        playerStats.attackHitboxWidth,
+        hitboxWidth,
         playerStats.attackHitboxHeight,
         0x00CCFF
     ) as Hitbox;
 
 
-    const offsetX = (playerStats.attackHitboxWidth / 2) + 30;
-
-    if (player.scale.x > 0) {
+    if (player.scale.x > 0) { // Гравець дивиться вправо
         attackVisual.x = player.x - offsetX;
+        hitbox.x = player.x - offsetX; // <--- Прив'язуємо хітбокс
         attackVisual.scale.x = -Math.abs(attackVisual.scale.x);
         attackVisual.rotation = Math.PI - 0.6;
     } else {
-
         attackVisual.x = player.x + offsetX;
+        hitbox.x = player.x + offsetX;
         attackVisual.scale.x = Math.abs(attackVisual.scale.x);
         attackVisual.rotation = Math.PI + 0.6;
     }
 
     attackVisual.y = player.y;
-
-    hitbox.x = attackVisual.x;
-    hitbox.y = attackVisual.y;
+    hitbox.y = player.y;
 
     hitbox.damage = playerStats.attackDamage;
     hitbox.lifetime = 15;
@@ -56,10 +59,8 @@ export const updateBasicAttack = (app: Application, player: Player, playerStats:
 
     activeHitboxes.push(hitbox);
 };
-export default updateBasicAttack
 
 
-// --- Обробка активних хітбоксів ---
 export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
     for (let i = activeHitboxes.length - 1; i >= 0; i--) {
         const hitbox = activeHitboxes[i];
@@ -68,7 +69,6 @@ export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
             hitbox.lifetime -= ticker.deltaTime;
         }
 
-        // Перевірка зіткнень
         for (const enemy of enemies) {
             if (hitbox.enemiesHit && hitbox.damage !== undefined) {
                 if (hitbox.enemiesHit.includes(enemy)) {
@@ -82,7 +82,6 @@ export const updateActiveHitboxes = (app: Application, ticker: Ticker) => {
             }
         }
 
-        // Видалення
         if (hitbox.lifetime !== undefined && hitbox.lifetime <= 0) {
             if (hitbox.visual) {
                 app.stage.removeChild(hitbox.visual);

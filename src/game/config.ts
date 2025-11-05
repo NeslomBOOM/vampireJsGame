@@ -37,3 +37,7 @@ export const ENEMY_HP_BAR_HEIGHT = 15;
 export const BOSS_HP_BAR_WIDTH = 75;
 export const BOSS_HP_BAR_HEIGHT = 7;
 
+export const BAT_HITBOX_SIZE = 20; // Менший хітбокс
+export const BAT_SPEED = 3.5;      // Висока швидкість
+export const BAT_HEALTH = 1;
+

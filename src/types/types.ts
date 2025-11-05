@@ -1,10 +1,9 @@
 import {Sprite, Graphics, AnimatedSprite} from 'pixi.js';
 
-// --- Сутності ---
 export interface Player extends AnimatedSprite {
     vx: number;
     vy: number;
-    hitbox: Hitbox; // Використовуємо наш новий тип Hitbox
+    hitbox: Hitbox;
 }
 
 export interface Enemy extends Sprite {
@@ -13,31 +12,30 @@ export interface Enemy extends Sprite {
     damageCooldown: number;
     isChargingAttack: boolean;
     chargeTimer: number;
-    hitbox: Hitbox; // Також використовуємо Hitbox
+    hitbox: Hitbox;
     isBoss?: boolean;
 
+    enemyType?: 'normal' | 'bat' | 'boss';
+
     maxHealth: number;
-    healthBarBg: Graphics; // Фон (червоний)
+    healthBarBg: Graphics;
     healthBarFg: Graphics;
 }
 
 export interface ExperienceGem extends Sprite { xpValue: number }
 export interface HealthPack extends Sprite { healAmount: number }
 
-// --- Аура ---
 export interface Aura extends Sprite {
     damage: number;
 }
 
-// --- Хітбокси ---
 export interface Hitbox extends Graphics {
-    damage?: number;       // Шкода (опціонально)
-    lifetime?: number;     // Час життя (опціонально)
-    enemiesHit?: Enemy[];  // Кого вже вдарили (опціонально)
-    visual?: Sprite;       // Візуальний ефект (опціонально)
+    damage?: number;
+    lifetime?: number;
+    enemiesHit?: Enemy[];
+    visual?: Sprite;
 }
 
-// --- Стан та Конфігурація ---
 export interface PlayerStats {
     speed: number;
     health: number;
@@ -54,10 +52,8 @@ export interface PlayerStats {
     attackHitboxHeight: number;
 }
 
-// Можливі статуси гри
 export type GameStatus = "LOADING" | "RUNNING" | "PAUSED" | "GAME_OVER";
 
-// Стан гри (тепер об'єднує все)
 export interface GameState {
     playerStats: PlayerStats;
     isPaused: boolean;
@@ -73,4 +69,5 @@ export type WaveConfig = {
     spawnIntervalMs: number;
     enemiesPerSpawn: number;
     isBossWave: boolean;
+    enemyType: 'normal' | 'bat' | 'boss';
 };
