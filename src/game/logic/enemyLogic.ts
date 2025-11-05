@@ -1,5 +1,4 @@
 import { Ticker, Application, Sprite, Graphics } from 'pixi.js';
-// !!! 1. Player додано сюди
 import { Player, Enemy, ExperienceGem, HealthPack, GameState, Hitbox } from '../../types/types';
 import { enemies, gems, healthPacks } from '../entities';
 import { checkCollision, createHitbox, triggerGameOver, dispatchPlayerHealthUpdate, generateWaveConfig } from '../utils';
@@ -15,17 +14,20 @@ import {
     ENEMY_HP_BAR_WIDTH,
     ENEMY_HP_BAR_HEIGHT,
     BOSS_HP_BAR_WIDTH,
-    BOSS_HP_BAR_HEIGHT
+    BOSS_HP_BAR_HEIGHT,
+    BAT_HITBOX_SIZE,
+    BAT_SPEED,
+    BAT_HEALTH
 } from '../config';
 
 const createHealthBar = (width: number, height: number): { bg: Graphics, fg: Graphics } => {
     const bg = new Graphics();
-    bg.rect(0, 0, width, height).fill(0xff0000); // Червоний фон
+    bg.rect(0, 0, width, height).fill(0xff0000);
     bg.x = -width / 2;
     bg.visible = true;
 
     const fg = new Graphics();
-    fg.rect(0, 0, width, height).fill(0x00ff00); // Зелений
+    fg.rect(0, 0, width, height).fill(0x00ff00);
     fg.x = -width / 2;
     fg.visible = true;
 
@@ -39,6 +41,7 @@ const spawnEnemy = (app: Application, player: Player, count: number) => {
         enemy.anchor.set(0.5);
         enemy.scale.set(0.15);
         enemy.speed = 2.5;
+        enemy.enemyType = 'normal';
 
         const maxHealth = 4;
         enemy.health = maxHealth;
@@ -53,6 +56,7 @@ const spawnEnemy = (app: Application, player: Player, count: number) => {
         const { bg, fg } = createHealthBar(ENEMY_HP_BAR_WIDTH, ENEMY_HP_BAR_HEIGHT);
 
         const scaledHeight = enemy.texture.height * enemy.scale.y;
+
         const yOffset = -scaledHeight / 2 - 180;
 
         bg.y = yOffset;
@@ -63,13 +67,9 @@ const spawnEnemy = (app: Application, player: Player, count: number) => {
         enemy.healthBarBg = bg;
         enemy.healthBarFg = fg;
 
-
         const spawnDistanceX = (app.screen.width / 2) + 100;
         const spawnDistanceY = (app.screen.height / 2) + 100;
-
-        // Генеруємо випадковий кут
         const angle = Math.random() * Math.PI * 2;
-
         enemy.x = player.x + Math.cos(angle) * spawnDistanceX;
         enemy.y = player.y + Math.sin(angle) * spawnDistanceY;
 
@@ -88,6 +88,7 @@ const spawnBoss = (app: Application, player: Player, count: number) => {
         boss.anchor.set(0.5);
         boss.scale.set(0.3);
         boss.speed = 1.5;
+        boss.enemyType = 'boss';
 
         const maxHealth = 50;
         boss.health = maxHealth;
@@ -104,6 +105,7 @@ const spawnBoss = (app: Application, player: Player, count: number) => {
         const { bg, fg } = createHealthBar(BOSS_HP_BAR_WIDTH, BOSS_HP_BAR_HEIGHT);
 
         const scaledHeight = boss.texture.height * boss.scale.y;
+
         const yOffset = -scaledHeight / 2 - 190;
 
         bg.y = yOffset;
@@ -114,13 +116,12 @@ const spawnBoss = (app: Application, player: Player, count: number) => {
         boss.healthBarBg = bg;
         boss.healthBarFg = fg;
 
+        // Логіка спавну
         const spawnDistanceX = (app.screen.width / 2) + 100;
         const spawnDistanceY = (app.screen.height / 2) + 100;
         const angle = Math.random() * Math.PI * 2;
-
         boss.x = player.x + Math.cos(angle) * spawnDistanceX;
         boss.y = player.y + Math.sin(angle) * spawnDistanceY;
-
 
         boss.hitbox.x = boss.x;
         boss.hitbox.y = boss.y;
@@ -131,10 +132,45 @@ const spawnBoss = (app: Application, player: Player, count: number) => {
     }
 };
 
+const spawnBat = (app: Application, player: Player, count: number) => {
+    for (let i = 0; i < count; i++) {
+        const bat = Sprite.from('bat') as Enemy;
+        bat.anchor.set(0.5);
+        bat.scale.set(0.12);
+        bat.speed = BAT_SPEED;
+        bat.enemyType = 'bat';
+
+        const maxHealth = BAT_HEALTH;
+        bat.health = maxHealth;
+        bat.maxHealth = maxHealth;
+
+        bat.damageCooldown = 0;
+        bat.isChargingAttack = false;
+        bat.chargeTimer = 0;
+
+        bat.hitbox = createHitbox(BAT_HITBOX_SIZE, BAT_HITBOX_SIZE, 0xFF0000) as Hitbox;
+
+        const spawnDistanceX = (app.screen.width / 2) + 100;
+        const spawnDistanceY = (app.screen.height / 2) + 100;
+        const angle = Math.random() * Math.PI * 2;
+
+        bat.x = player.x + Math.cos(angle) * spawnDistanceX;
+        bat.y = player.y + Math.sin(angle) * spawnDistanceY;
+
+        bat.hitbox.x = bat.x;
+        bat.hitbox.y = bat.y;
+
+        enemies.push(bat);
+        app.stage.addChild(bat.hitbox);
+        app.stage.addChild(bat);
+    }
+};
+
 
 export const updateEnemies = (app: Application, player: Player, gameState: GameState, ticker: Ticker) => {
     const { playerStats } = gameState;
 
+    // Логіка хвиль
     const waveConfig = gameState.currentWaveConfig;
     if (!waveConfig) return;
 
@@ -145,8 +181,18 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
                 gameState.waveSpawnTimer = 0;
                 const enemiesToSpawn = waveConfig.enemiesPerSpawn;
 
-                if (waveConfig.isBossWave) spawnBoss(app, player, enemiesToSpawn);
-                else spawnEnemy(app, player, enemiesToSpawn);
+                switch (waveConfig.enemyType) {
+                    case 'boss':
+                        spawnBoss(app, player, enemiesToSpawn);
+                        break;
+                    case 'bat':
+                        spawnBat(app, player, enemiesToSpawn);
+                        break;
+                    case 'normal':
+                    default:
+                        spawnEnemy(app, player, enemiesToSpawn);
+                        break;
+                }
 
                 gameState.enemiesSpawnedThisWave += enemiesToSpawn;
             }
@@ -171,16 +217,20 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
         }
     }
 
+    // --- Оновлення кожного ворога ---
     for (let i = enemies.length - 1; i >= 0; i--) {
         const enemy = enemies[i];
 
-        const healthPercent = Math.max(0, enemy.health / enemy.maxHealth);
-        enemy.healthBarFg.width = enemy.healthBarBg.width * healthPercent;
+
+        if (enemy.healthBarBg && enemy.healthBarFg) {
+            const healthPercent = Math.max(0, enemy.health / enemy.maxHealth);
+            enemy.healthBarFg.width = enemy.healthBarBg.width * healthPercent;
+        }
+
 
         if (enemy.damageCooldown > 0) {
             enemy.damageCooldown -= ticker.deltaTime;
         }
-
 
         const dx = player.x - enemy.x;
         const dy = player.y - enemy.y;
@@ -195,26 +245,42 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             }
         }
 
-        const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
-        if (enemy.isChargingAttack) {
-            enemy.chargeTimer -= ticker.deltaTime;
-            if (!isTouchingPlayer) {
-                enemy.isChargingAttack = false;
-            } else if (enemy.chargeTimer <= 0) {
-                enemy.isChargingAttack = false;
-                if (playerStats.damageCooldown <= 0) {
-                    playerStats.health -= 1;
-                    playerStats.damageCooldown = PLAYER_IFRAMES;
-                    dispatchPlayerHealthUpdate(playerStats);
-                    if (playerStats.health <= 0) {
-                        triggerGameOver(app, gameState);
-                        return;
-                    }
+
+        if (enemy.enemyType === 'bat') {
+            const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
+            if (isTouchingPlayer && playerStats.damageCooldown <= 0) {
+                playerStats.health -= 1;
+                playerStats.damageCooldown = PLAYER_IFRAMES;
+                dispatchPlayerHealthUpdate(playerStats);
+                if (playerStats.health <= 0) {
+                    triggerGameOver(app, gameState);
+                    return;
                 }
             }
-        } else if (isTouchingPlayer && playerStats.damageCooldown <= 0) {
-            enemy.isChargingAttack = true;
-            enemy.chargeTimer = ENEMY_ATTACK_CHARGE_TIME;
+        }
+
+        else {
+            const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
+            if (enemy.isChargingAttack) {
+                enemy.chargeTimer -= ticker.deltaTime;
+                if (!isTouchingPlayer) {
+                    enemy.isChargingAttack = false;
+                } else if (enemy.chargeTimer <= 0) {
+                    enemy.isChargingAttack = false;
+                    if (playerStats.damageCooldown <= 0) {
+                        playerStats.health -= 1;
+                        playerStats.damageCooldown = PLAYER_IFRAMES;
+                        dispatchPlayerHealthUpdate(playerStats);
+                        if (playerStats.health <= 0) {
+                            triggerGameOver(app, gameState);
+                            return;
+                        }
+                    }
+                }
+            } else if (isTouchingPlayer && playerStats.damageCooldown <= 0) {
+                enemy.isChargingAttack = true;
+                enemy.chargeTimer = ENEMY_ATTACK_CHARGE_TIME;
+            }
         }
 
         if (enemy.health <= 0) {
@@ -223,6 +289,9 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             if (enemy.isBoss) {
                 gemTexture = 'gem_boss';
                 xpValue = BOSS_GEM_XP_VALUE;
+            }
+            else if (enemy.enemyType === 'bat') {
+                xpValue = 2;
             }
             const gem = Sprite.from(gemTexture) as ExperienceGem;
             gem.anchor.set(0.5);
@@ -233,7 +302,7 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             gems.push(gem);
             app.stage.addChild(gem);
 
-            if (Math.random() < HEART_DROP_CHANCE) {
+            if (enemy.enemyType !== 'bat' && Math.random() < HEART_DROP_CHANCE) {
                 const heart = Sprite.from('heart') as HealthPack;
                 heart.anchor.set(0.5);
                 heart.scale.set(0.1);
@@ -254,4 +323,3 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
         }
     }
 };
-

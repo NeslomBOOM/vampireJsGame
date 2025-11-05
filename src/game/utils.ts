@@ -53,14 +53,26 @@ export const dispatchPlayerHealthUpdate = (playerStats: PlayerStats) => {
 
 // Генератор хвиль (без змін)
 export const generateWaveConfig = (waveIndex: number): WaveConfig => {
-    const waveNum = waveIndex + 1;
+    const waveNum = waveIndex + 1; // (Починаємо з хвилі 1)
 
+    // Хвиля босів (кожні 5 хвиль)
     if (waveNum % 5 === 0) {
         return {
             totalEnemies: 1 + Math.floor(waveIndex / 5),
             spawnIntervalMs: 800,
             enemiesPerSpawn: 1,
             isBossWave: true,
+            enemyType: 'boss',
+        };
+    }
+
+    if (waveNum % 3 === 0) {
+        return {
+            totalEnemies: 15 + waveIndex * 2,
+            spawnIntervalMs: 300,
+            enemiesPerSpawn: 3,
+            isBossWave: false,
+            enemyType: 'bat',
         };
     }
 
@@ -73,5 +85,6 @@ export const generateWaveConfig = (waveIndex: number): WaveConfig => {
         spawnIntervalMs,
         enemiesPerSpawn,
         isBossWave: false,
+        enemyType: 'normal',
     };
 };
