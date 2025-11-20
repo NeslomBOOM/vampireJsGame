@@ -1,8 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-// !!! ВИПРАВЛЕНО: Додано AnimatedSprite
-import { Sprite, AnimatedSprite , Application, TilingSprite, Assets } from 'pixi.js';
+import { Sprite, AnimatedSprite , Application, TilingSprite, Assets, Graphics } from 'pixi.js';
 
-// !!! ВИПРАВЛЕНО: Додано Hitbox та Aura
 import { Player, GameState, Hitbox, Aura } from '../types/types';
 import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
 
@@ -14,8 +12,10 @@ import { setupInputListeners, removeInputListeners } from '../game/input';
 import { updatePlayer } from '../game/logic/playerLogic';
 import { updateEnemies } from '../game/logic/enemyLogic';
 import { updateBasicAttack, updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
-import { updateGems, updateHealthPacks } from '../game/logic/itemLogic';
+import { updateGems, updateHealthPacks, updateMagnets } from '../game/logic/itemLogic';
+import { placeScatterBarrels, updateDestructibles } from '../game/logic/destructibleLogic';
 import { createHitbox, redrawAura, generateWaveConfig, dispatchPlayerHealthUpdate } from '../game/utils';
+import { WORLD_WIDTH, WORLD_HEIGHT, BORDER_INSET, SHOW_BOUNDS_DEBUG, BARREL_MIN_DISTANCE, BARREL_SCATTER_JITTER, BARREL_SPAWN_EXCLUSION_RADIUS } from '../game/config';
 
 // --- React Компонент ---
 const GameCanvas: React.FC = () => {
@@ -104,8 +104,8 @@ const GameCanvas: React.FC = () => {
                 app.renderer.resize(window.innerWidth, window.innerHeight);
 
                 if (backgroundRef.current) {
-                    backgroundRef.current.width = app.screen.width;
-                    backgroundRef.current.height = app.screen.height;
+                    backgroundRef.current.width = WORLD_WIDTH;
+                    backgroundRef.current.height = WORLD_HEIGHT;
                 }
             }
         };
@@ -134,8 +134,8 @@ const GameCanvas: React.FC = () => {
                 const bgTexture = Assets.get('background_tile');
                 const background = new TilingSprite(
                     bgTexture,
-                    app.screen.width,
-                    app.screen.height
+                    WORLD_WIDTH,
+                    WORLD_HEIGHT
                 );
                 backgroundRef.current = background;
                 app.stage.addChild(background);
@@ -152,8 +152,9 @@ const GameCanvas: React.FC = () => {
                 const player = new AnimatedSprite(walkTextures) as Player;
                 player.anchor.set(0.5);
                 player.scale.set(0.2); // Налаштуйте масштаб
-                player.x = app.screen.width / 2;
-                player.y = app.screen.height / 2;
+                // Початкова позиція в центрі світу
+                player.x = WORLD_WIDTH / 2;
+                player.y = WORLD_HEIGHT / 2;
                 player.vx = 0; player.vy = 0;
                 player.animationSpeed = 0.1;
                 player.stop();
@@ -182,6 +183,22 @@ const GameCanvas: React.FC = () => {
                 app.stage.addChild(player.hitbox);
                 app.stage.addChild(player);
 
+                if (SHOW_BOUNDS_DEBUG) {
+                    const border = new Graphics();
+                    border.rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT).stroke({ width: 4, color: 0x44ff44, alpha: 0.5 });
+                    app.stage.addChild(border);
+                }
+
+                placeScatterBarrels(
+                    app,
+                    { minX: 0, minY: 0, maxX: WORLD_WIDTH, maxY: WORLD_HEIGHT },
+                    BARREL_MIN_DISTANCE,
+                    BARREL_SCATTER_JITTER,
+                    BORDER_INSET,
+                    { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2 },
+                    BARREL_SPAWN_EXCLUSION_RADIUS
+                );
+
                 // --- Головний цикл (Ticker) ---
                 app.ticker.add((ticker) => {
                     if (isCancelled || !playerRef.current) return;
@@ -197,23 +214,52 @@ const GameCanvas: React.FC = () => {
                     updateBasicAttack(app, player, playerStats, ticker);
                     updateAuraDamage(playerStats);
                     updateActiveHitboxes(app, ticker);
+                    updateDestructibles(app, ticker.deltaTime);
 
                     updateEnemies(app, player, gameState, ticker);
-                    updateGems(app, player);
+                    const deltaMs = (ticker as any).deltaMS ?? (ticker.deltaTime * (1000 / 60));
+                    updateMagnets(app, player, playerStats, deltaMs);
+                    updateGems(app, player, playerStats);
                     updateHealthPacks(app, player, playerStats);
 
-                    // --- Логіка Камери та Фону ---
-                    const screenCenterX = app.screen.width / 2;
-                    const screenCenterY = app.screen.height / 2;
+                    const halfHit = PLAYER_HITBOX_SIZE / 2;
+                    const minX = 0 + halfHit;
+                    const minY = 0 + halfHit;
+                    const maxX = WORLD_WIDTH - halfHit;
+                    const maxY = WORLD_HEIGHT - halfHit;
+                    if (player.x < minX) player.x = minX;
+                    if (player.y < minY) player.y = minY;
+                    if (player.x > maxX) player.x = maxX;
+                    if (player.y > maxY) player.y = maxY;
 
-                    app.stage.x = screenCenterX - player.x;
-                    app.stage.y = screenCenterY - player.y;
+                    const screenHalfW = app.screen.width / 2;
+                    const screenHalfH = app.screen.height / 2;
+                    let camX = screenHalfW - player.x;
+                    let camY = screenHalfH - player.y;
+
+                    const minStageX = Math.min(0, app.screen.width - WORLD_WIDTH);
+                    const maxStageX = 0;
+                    const minStageY = Math.min(0, app.screen.height - WORLD_HEIGHT);
+                    const maxStageY = 0;
+
+                    if (camX < minStageX) camX = minStageX;
+                    if (camX > maxStageX) camX = maxStageX;
+                    if (camY < minStageY) camY = minStageY;
+                    if (camY > maxStageY) camY = maxStageY;
+
+                    app.stage.x = camX;
+                    app.stage.y = camY;
+
+                    player.hitbox.x = player.x;
+                    player.hitbox.y = player.y;
+                    if (typeof auraSprite !== 'undefined' && auraSprite) {
+                        auraSprite.x = player.x;
+                        auraSprite.y = player.y;
+                    }
 
                     if (backgroundRef.current) {
-                        backgroundRef.current.x = -app.stage.x;
-                        backgroundRef.current.y = -app.stage.y;
-                        backgroundRef.current.tilePosition.x = app.stage.x;
-                        backgroundRef.current.tilePosition.y = app.stage.y;
+                        backgroundRef.current.x = 0;
+                        backgroundRef.current.y = 0;
                     }
                 });
 

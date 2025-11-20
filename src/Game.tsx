@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Assets } from 'pixi.js';
 // Імпортуємо типи, які нам потрібні
-import type { PlayerStats } from "./types/types.ts";
+import type { PlayerStats } from "./types/types";
 // !!! 1. ІМПОРТУЄМО НОВУ ЛОГІКУ РІВНІВ !!!
-import { getXPForNextLevel } from './game/leveling.ts';
+import { getXPForNextLevel } from './game/leveling';
 
 // Імпортуємо ВСІ наші компоненти
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
@@ -29,6 +29,10 @@ const allGameAssets = [
     { alias: 'attack_slash', src: 'attack_slash.png' },
     { alias: 'player_anim', src: 'walk_down_animation.json' },
     { alias: 'bat', src: 'bat.png' },
+    // Destructible props
+    { alias: 'barrel', src: 'barrel.png' },
+    // Pickups
+    { alias: 'magnet', src: 'magnet.png' },
 ];
 
 const registerGameAssets = () => {
