@@ -5,14 +5,14 @@ import './LevelUpScreen.css';
 // --- Повний список УСІХ можливих покращень ---
 const allUpgrades = [
     // Атака
-    { type: 'attack_damage', title: 'Сильніший Удар', description: '+3 до шкоди атаки' },
-    { type: 'attack_speed', title: 'Швидша Атака', description: '-15% часу перезарядки' },
+    { type: 'attack_damage', title: 'Сильніший Удар', description: '+2 до шкоди (після кількох піків +1)' },
+    { type: 'attack_speed', title: 'Швидша Атака', description: '-10% часу перезарядки (мін. 24 кадри)' },
     // Аура
-    { type: 'aura_damage', title: 'Активація Аури', description: 'Починає завдавати шкоди' },
-    { type: 'aura_size', title: 'Більша Аура', description: '+10% до радіусу аури', requires: 'aura_damage' }, // <--- Залежність
+    { type: 'aura_damage', title: 'Активація Аури', description: 'Вмикає ауру (базова шкода 0.6)' },
+    { type: 'aura_size', title: 'Більша Аура', description: '+8% до радіусу аури', requires: 'aura_damage' }, // <--- Залежність
     // Гравець
-    { type: 'player_speed', title: 'Швидкість', description: '+0.5 до швидкості' },
-    { type: 'player_health', title: 'Більше Здоров\'я', description: '+5 до макс. HP' }
+    { type: 'player_speed', title: 'Швидкість', description: '+0.3 до швидкості (менше після кількох піків)' },
+    { type: 'player_health', title: 'Більше Здоров\'я', description: '+4 до макс. HP (+2 лікує одразу)' }
 ];
 
 // Тип для 'props'
@@ -47,7 +47,7 @@ const LevelUpScreen: React.FC<Props> = ({ onUpgradeSelected, playerStats }) => {
 
             if (upgrade.type === 'aura_damage' && playerStats.auraDamage > 0) {
                 upgrade.title = 'Сильніша Аура';
-                upgrade.description = '+0.5 до шкоди аури';
+                upgrade.description = '+0.4 до шкоди аури';
             }
 
             return true;

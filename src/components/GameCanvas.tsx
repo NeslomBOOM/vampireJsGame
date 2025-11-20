@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { Sprite, AnimatedSprite , Application, TilingSprite, Assets, Graphics } from 'pixi.js';
 
 import { Player, GameState, Hitbox, Aura } from '../types/types';
-import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
+import { initialPlayerStats, PLAYER_HITBOX_SIZE, ATTACK_COOLDOWN_FLOOR, AURA_SIZE_SOFT_CAP, SPEED_SOFT_CAP, MAX_HEALTH_BONUS_CAP } from '../game/config';
 
 // --- Імпорти сутностей ---
 import { setAura, clearAllEntities } from '../game/entities';
@@ -68,32 +68,54 @@ const GameCanvas: React.FC = () => {
         const handleApplyUpgrade = (event: Event) => {
             const { type } = (event as CustomEvent).detail;
             switch (type) {
-                case 'player_speed':
-                    playerStats.speed += 0.5;
+                case 'player_speed': {
+                    const base = initialPlayerStats.speed;
+                    const delta = playerStats.speed - base;
+                    const increment = delta < 0.6 ? 0.3 : 0.15; // +0.3 for first two picks, then +0.15
+                    playerStats.speed = Math.min(SPEED_SOFT_CAP, playerStats.speed + increment);
                     break;
-                case 'player_health':
-                    playerStats.maxHealth += 5;
-                    playerStats.health += 5;
-                    dispatchPlayerHealthUpdate(playerStats); // Тепер ця функція імпортована
+                }
+                case 'player_health': {
+                    const base = initialPlayerStats.maxHealth;
+                    const bonusSoFar = Math.max(0, playerStats.maxHealth - base);
+                    if (bonusSoFar < MAX_HEALTH_BONUS_CAP) {
+                        const toAdd = Math.min(4, MAX_HEALTH_BONUS_CAP - bonusSoFar);
+                        playerStats.maxHealth += toAdd;
+                    }
+                    // Heal on pick (does not exceed current max)
+                    playerStats.health = Math.min(playerStats.maxHealth, playerStats.health + 2);
+                    dispatchPlayerHealthUpdate(playerStats);
                     break;
+                }
 
                 // Аура
-                case 'aura_damage':
-                    if (playerStats.auraDamage === 0) playerStats.auraDamage = 0.5;
-                    else playerStats.auraDamage += 0.5;
+                case 'aura_damage': {
+                    if (playerStats.auraDamage === 0) playerStats.auraDamage = 0.6; // enable aura
+                    else playerStats.auraDamage += 0.4; // subsequent picks
                     break;
-                case 'aura_size':
-                    playerStats.auraSize *= 1.1;
+                }
+                case 'aura_size': {
+                    const belowSoftCap = playerStats.auraSize < AURA_SIZE_SOFT_CAP;
+                    playerStats.auraSize *= belowSoftCap ? 1.08 : 1.04;
                     redrawAura(playerStats);
                     break;
+                }
 
                 // Нова Атака
-                case 'attack_damage':
-                    playerStats.attackDamage += 1;
+                case 'attack_damage': {
+                    const base = initialPlayerStats.attackDamage;
+                    const delta = playerStats.attackDamage - base;
+                    const increment = delta < 6 ? 2 : 1; // +2 for first 3 picks, then +1
+                    playerStats.attackDamage += increment;
                     break;
-                case 'attack_speed':
-                    playerStats.attackCooldown *= 0.85;
+                }
+                case 'attack_speed': {
+                    playerStats.attackCooldown = Math.max(
+                        ATTACK_COOLDOWN_FLOOR,
+                        Math.floor(playerStats.attackCooldown * 0.9)
+                    );
                     break;
+                }
 
             }
         };
@@ -223,8 +245,8 @@ const GameCanvas: React.FC = () => {
                     updateHealthPacks(app, player, playerStats);
 
                     const halfHit = PLAYER_HITBOX_SIZE / 2;
-                    const minX = 0 + halfHit;
-                    const minY = 0 + halfHit;
+                    const minX = halfHit;
+                    const minY = halfHit;
                     const maxX = WORLD_WIDTH - halfHit;
                     const maxY = WORLD_HEIGHT - halfHit;
                     if (player.x < minX) player.x = minX;
@@ -278,9 +300,8 @@ const GameCanvas: React.FC = () => {
             }
         };
 
-        initGame();
+        initGame()
 
-        // --- CLEANUP ---
         return () => {
             isCancelled = true;
             console.log("Очищення Pixi App...");

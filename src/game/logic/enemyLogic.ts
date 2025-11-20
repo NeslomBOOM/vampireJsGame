@@ -5,7 +5,8 @@ import { checkCollision, createHitbox, triggerGameOver, dispatchPlayerHealthUpda
 import {
     ENEMY_HITBOX_SIZE,
     PLAYER_IFRAMES,
-    ENEMY_ATTACK_CHARGE_TIME,
+    ENEMY_ATTACK_CHARGE_TIME_NORMAL,
+    ENEMY_ATTACK_CHARGE_TIME_BOSS,
     GEM_XP_VALUE,
     HEART_DROP_CHANCE,
     HEART_HEAL_AMOUNT,
@@ -263,11 +264,10 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
             const isTouchingPlayer = checkCollision(player.hitbox, enemy.hitbox);
             if (enemy.isChargingAttack) {
                 enemy.chargeTimer -= ticker.deltaTime;
-                if (!isTouchingPlayer) {
+                if (enemy.chargeTimer <= 0) {
                     enemy.isChargingAttack = false;
-                } else if (enemy.chargeTimer <= 0) {
-                    enemy.isChargingAttack = false;
-                    if (playerStats.damageCooldown <= 0) {
+                    const stillTouching = checkCollision(player.hitbox, enemy.hitbox);
+                    if (stillTouching && playerStats.damageCooldown <= 0) {
                         playerStats.health -= 1;
                         playerStats.damageCooldown = PLAYER_IFRAMES;
                         dispatchPlayerHealthUpdate(playerStats);
@@ -279,7 +279,9 @@ export const updateEnemies = (app: Application, player: Player, gameState: GameS
                 }
             } else if (isTouchingPlayer && playerStats.damageCooldown <= 0) {
                 enemy.isChargingAttack = true;
-                enemy.chargeTimer = ENEMY_ATTACK_CHARGE_TIME;
+                enemy.chargeTimer = enemy.enemyType === 'boss'
+                    ? ENEMY_ATTACK_CHARGE_TIME_BOSS
+                    : ENEMY_ATTACK_CHARGE_TIME_NORMAL;
             }
         }
 
