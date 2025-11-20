@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Assets } from 'pixi.js';
-// Імпортуємо типи, які нам потрібні
+
 import type { PlayerStats } from "./types/types";
-// !!! 1. ІМПОРТУЄМО НОВУ ЛОГІКУ РІВНІВ !!!
+
 import { getXPForNextLevel } from './game/leveling';
 
-// Імпортуємо ВСІ наші компоненти
 import LoadingScreen from './components/LoadingScreen/LoadingScreen';
 import MainMenu from './components/MainMenu/MainMenu';
 import GameCanvas from './components/GameCanvas';
@@ -14,9 +13,7 @@ import GameOverScreen from './components/GameOverScreen/GameOverScreen';
 
 import './index.css';
 
-//
-// --- Логіка завантаження асетів (Виправлена) ---
-//
+
 let assetsRegistered = false;
 const allGameAssets = [
     { alias: 'enemy', src: 'enemy.png' },
@@ -29,9 +26,7 @@ const allGameAssets = [
     { alias: 'attack_slash', src: 'attack_slash.png' },
     { alias: 'player_anim', src: 'walk_down_animation.json' },
     { alias: 'bat', src: 'bat.png' },
-    // Destructible props
     { alias: 'barrel', src: 'barrel.png' },
-    // Pickups
     { alias: 'magnet', src: 'magnet.png' },
 ];
 
@@ -52,9 +47,7 @@ const loadGameAssets = async () => {
         console.error("Error loading assets:", e);
     }
 };
-//
-// --- Кінець логіки завантаження ---
-//
+
 
 
 // Головний компонент гри
@@ -63,16 +56,15 @@ const Game: React.FC = () => {
     const [gameState, setGameState] = useState<'LOADING' | 'MAIN_MENU' | 'PLAYING' | 'LEVEL_UP' | 'GAME_OVER'>('LOADING');
 
     // --- Ігрові стани ---
-    const [currentXP, setCurrentXP] = useState(0); // Досвід *на поточному* рівні
+    const [currentXP, setCurrentXP] = useState(0);
     const [currentLevel, setCurrentLevel] = useState(1);
-    const [playerHealth, setPlayerHealth] = useState({ current: 20, max: 20 });
+    const [playerHealth, setPlayerHealth] = useState({ current: 28, max: 28 });
     const [playerStats, setPlayerStats] = useState<PlayerStats | null>(null);
 
-    // !!! 2. РОЗРАХУНОК ДОСВІДУ ТЕПЕР ДИНАМІЧНИЙ !!!
     // Розраховуємо, скільки XP потрібно для *наступного* рівня
     const xpToNextLevel = getXPForNextLevel(currentLevel);
 
-    // --- Ефект 1: Завантаження гри (без змін) ---
+    // --- Ефект 1: Завантаження гри ---
     useEffect(() => {
         const assetLoadPromise = loadGameAssets();
         const minTimePromise = new Promise(resolve => setTimeout(resolve, 2000));
@@ -88,9 +80,7 @@ const Game: React.FC = () => {
             return;
         }
 
-        //
-        // --- !!! 3. ОНОВЛЕНА ЛОГІКА ОТРИМАННЯ ДОСВІДУ (handleXPGained) !!! ---
-        //
+
         const handleXPGained = (event: Event) => {
             const { amount } = (event as CustomEvent).detail;
 
@@ -119,9 +109,7 @@ const Game: React.FC = () => {
                 window.dispatchEvent(new Event('request-player-stats'));
             }
         };
-        //
-        // --- КІНЕЦЬ ОНОВЛЕНОЇ ЛОГІКИ ---
-        //
+
 
         const handlePlayerHit = (event: Event) => {
             const { health } = (event as CustomEvent).detail;
@@ -151,8 +139,6 @@ const Game: React.FC = () => {
             window.removeEventListener('player-stats-response', handleStatsReceived);
         };
 
-        // !!! 4. ДОДАНО ЗАЛЕЖНОСТІ !!!
-        // Це гарантує, що 'handleXPGained' завжди має свіжі 'currentXP' та 'currentLevel'
     }, [gameState, currentLevel, currentXP]);
 
 
@@ -173,13 +159,12 @@ const Game: React.FC = () => {
         // Скидаємо все до початкових значень
         setCurrentXP(0);
         setCurrentLevel(1);
-        setPlayerHealth({ current: 20, max: 20 });
+        setPlayerHealth({ current: 28, max: 28 });
         setPlayerStats(null);
         setGameState('PLAYING');
     };
 
 
-    // --- ЛОГІКА РЕНДЕРУ ---
     return (
         <div className="app-container">
 
@@ -202,11 +187,9 @@ const Game: React.FC = () => {
                         <div className="xp-bar-container">
                             <div
                                 className="xp-bar-fill"
-                                // !!! 5. ОНОВЛЕНА ЛОГІКА XP БАРУ !!!
                                 style={{ width: `${(currentXP / xpToNextLevel) * 100}%` }}
                             ></div>
                         </div>
-                        {/* Показуємо XP та скільки потрібно для наступного рівня */}
                         <p className="xp-text">XP: {Math.floor(currentXP)} / {xpToNextLevel}</p>
 
                         <div className="hp-bar-container">

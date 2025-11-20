@@ -196,7 +196,7 @@ const handleBarrelDrop = (app: Application, x: number, y: number) => {
   // First, try to drop a magnet with its own chance
   if (Math.random() < MAGNET_DROP_CHANCE) {
     const magnet = Sprite.from('magnet') as unknown as MagnetPickup;
-    (magnet as Sprite).anchor?.set?.(0.5);
+    (magnet as Sprite).anchor?.set?.(0.1);
     (magnet as Sprite).x = x;
     (magnet as Sprite).y = y;
     (magnet as Sprite).scale?.set?.(0.2);

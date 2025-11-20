@@ -3,7 +3,7 @@ import { Application } from 'pixi.js';
 import { Player, PlayerStats, MagnetPickup } from '../../types/types';
 import { gems, healthPacks, magnets } from '../entities';
 import { dispatchPlayerHealthUpdate } from '../utils';
-import { MAGNET_BONUS_RADIUS, MAGNET_DURATION_MS } from '../config';
+import { MAGNET_BONUS_RADIUS, MAGNET_DURATION_MS, GEM_ATTRACT_SPEED, GEM_PICKUP_DISTANCE } from '../config';
 
 const getEffectivePickupRadius = (stats: PlayerStats) => stats.pickupRadiusBase + (stats.pickupRadiusBonus || 0);
 
@@ -18,13 +18,32 @@ const withinPickup = (player: Player, x: number, y: number, stats: PlayerStats) 
 export const updateGems = (app: Application, player: Player, playerStats: PlayerStats) => {
     for (let i = gems.length - 1; i >= 0; i--) {
         const gem = gems[i];
-        if (withinPickup(player, gem.x, gem.y, playerStats)) {
+
+        // Відстань до гравця
+        const dx = player.x - gem.x;
+        const dy = player.y - gem.y;
+        const distSq = dx * dx + dy * dy;
+        const dist = Math.sqrt(distSq);
+
+        // Якщо дуже близько — підібрати
+        if (dist <= GEM_PICKUP_DISTANCE) {
             const event = new CustomEvent('xp-gained', { detail: { amount: gem.xpValue } });
             window.dispatchEvent(event);
 
             app.stage.removeChild(gem);
             gem.destroy();
             gems.splice(i, 1);
+            continue;
+        }
+
+        // Якщо в зоні підбору — притягуємо гему до гравця
+        if (withinPickup(player, gem.x, gem.y, playerStats)) {
+            if (dist > 0) {
+                const vx = (dx / dist) * GEM_ATTRACT_SPEED;
+                const vy = (dy / dist) * GEM_ATTRACT_SPEED;
+                gem.x += vx;
+                gem.y += vy;
+            }
         }
     }
 };
