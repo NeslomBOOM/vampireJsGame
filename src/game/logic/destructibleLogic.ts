@@ -1,7 +1,7 @@
 import { Application, Graphics, Sprite } from 'pixi.js';
 import { createHitbox, checkCollision } from '../utils';
-import { destructibles, enemies, activeHitboxes, aura, gems, healthPacks } from '../entities';
-import type { Destructible, Hitbox, Enemy, ExperienceGem, HealthPack } from '../../types/types';
+import { destructibles, enemies, activeHitboxes, aura, gems, healthPacks, magnets } from '../entities';
+import type { Destructible, Hitbox, Enemy, ExperienceGem, HealthPack, MagnetPickup } from '../../types/types';
 import {
   BARREL_HEALTH,
   BARREL_SCALE,
@@ -16,6 +16,9 @@ import {
   BARREL_MIN_DISTANCE,
   BARREL_SCATTER_JITTER,
   BARREL_SPAWN_EXCLUSION_RADIUS,
+  MAGNET_DROP_CHANCE,
+  MAGNET_BONUS_RADIUS,
+  MAGNET_DURATION_MS,
 } from '../config';
 
 export const spawnBarrel = (app: Application, x: number, y: number) => {
@@ -190,6 +193,21 @@ const explodeBarrel = (d: Destructible) => {
 const handleBarrelDrop = (app: Application, x: number, y: number) => {
   if (Math.random() >= BARREL_DROP_CHANCE) return;
 
+  // First, try to drop a magnet with its own chance
+  if (Math.random() < MAGNET_DROP_CHANCE) {
+    const magnet = Sprite.from('magnet') as unknown as MagnetPickup;
+    (magnet as Sprite).anchor?.set?.(0.5);
+    (magnet as Sprite).x = x;
+    (magnet as Sprite).y = y;
+    (magnet as Sprite).scale?.set?.(0.2);
+    magnet.bonus = MAGNET_BONUS_RADIUS;
+    magnet.durationMs = MAGNET_DURATION_MS;
+    magnets.push(magnet as unknown as MagnetPickup);
+    app.stage.addChild(magnet as unknown as Sprite);
+    return;
+  }
+
+  // Otherwise, drop heart or gem
   if (Math.random() < 0.5) {
     // Drop a heart (health pack)
     const pack = Sprite.from('heart') as unknown as HealthPack;
@@ -212,5 +230,3 @@ const handleBarrelDrop = (app: Application, x: number, y: number) => {
     app.stage.addChild(gem as unknown as Sprite);
   }
 };
-
-

@@ -33,6 +33,7 @@ export interface Destructible extends Sprite {
 
 export interface ExperienceGem extends Sprite { xpValue: number }
 export interface HealthPack extends Sprite { healAmount: number }
+export interface MagnetPickup extends Sprite { bonus: number; durationMs: number }
 
 export interface Aura extends Sprite {
     damage: number;
@@ -59,9 +60,10 @@ export interface PlayerStats {
     attackTimer: number;
     attackHitboxWidth: number;
     attackHitboxHeight: number;
+    pickupRadiusBase: number; // base pickup radius
+    pickupRadiusBonus: number; // bonus radius from magnet power-up
+    pickupBonusTimerMs: number; // remaining time for bonus in ms
 }
-
-export type GameStatus = "LOADING" | "RUNNING" | "PAUSED" | "GAME_OVER";
 
 export interface GameState {
     playerStats: PlayerStats;

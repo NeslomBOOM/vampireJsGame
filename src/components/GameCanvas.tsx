@@ -1,8 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-// !!! ВИПРАВЛЕНО: Додано AnimatedSprite
 import { Sprite, AnimatedSprite , Application, TilingSprite, Assets, Graphics } from 'pixi.js';
 
-// !!! ВИПРАВЛЕНО: Додано Hitbox та Aura
 import { Player, GameState, Hitbox, Aura } from '../types/types';
 import { initialPlayerStats, PLAYER_HITBOX_SIZE } from '../game/config';
 
@@ -14,7 +12,7 @@ import { setupInputListeners, removeInputListeners } from '../game/input';
 import { updatePlayer } from '../game/logic/playerLogic';
 import { updateEnemies } from '../game/logic/enemyLogic';
 import { updateBasicAttack, updateActiveHitboxes, updateAuraDamage } from '../game/logic/weaponLogic';
-import { updateGems, updateHealthPacks } from '../game/logic/itemLogic';
+import { updateGems, updateHealthPacks, updateMagnets } from '../game/logic/itemLogic';
 import { placeScatterBarrels, updateDestructibles } from '../game/logic/destructibleLogic';
 import { createHitbox, redrawAura, generateWaveConfig, dispatchPlayerHealthUpdate } from '../game/utils';
 import { WORLD_WIDTH, WORLD_HEIGHT, BORDER_INSET, SHOW_BOUNDS_DEBUG, BARREL_MIN_DISTANCE, BARREL_SCATTER_JITTER, BARREL_SPAWN_EXCLUSION_RADIUS } from '../game/config';
@@ -106,7 +104,6 @@ const GameCanvas: React.FC = () => {
                 app.renderer.resize(window.innerWidth, window.innerHeight);
 
                 if (backgroundRef.current) {
-                    // Keep background sized to the world, not the screen
                     backgroundRef.current.width = WORLD_WIDTH;
                     backgroundRef.current.height = WORLD_HEIGHT;
                 }
@@ -186,14 +183,12 @@ const GameCanvas: React.FC = () => {
                 app.stage.addChild(player.hitbox);
                 app.stage.addChild(player);
 
-                // --- Map bounds and perimeter barrels ---
                 if (SHOW_BOUNDS_DEBUG) {
                     const border = new Graphics();
                     border.rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT).stroke({ width: 4, color: 0x44ff44, alpha: 0.5 });
                     app.stage.addChild(border);
                 }
 
-                // Scatter barrels sparsely across the whole map
                 placeScatterBarrels(
                     app,
                     { minX: 0, minY: 0, maxX: WORLD_WIDTH, maxY: WORLD_HEIGHT },
@@ -222,11 +217,11 @@ const GameCanvas: React.FC = () => {
                     updateDestructibles(app, ticker.deltaTime);
 
                     updateEnemies(app, player, gameState, ticker);
-                    updateGems(app, player);
+                    const deltaMs = (ticker as any).deltaMS ?? (ticker.deltaTime * (1000 / 60));
+                    updateMagnets(app, player, playerStats, deltaMs);
+                    updateGems(app, player, playerStats);
                     updateHealthPacks(app, player, playerStats);
 
-                    // --- Границі карти та камера ---
-                    // Клемп гравця всередині світу
                     const halfHit = PLAYER_HITBOX_SIZE / 2;
                     const minX = 0 + halfHit;
                     const minY = 0 + halfHit;
@@ -237,13 +232,11 @@ const GameCanvas: React.FC = () => {
                     if (player.x > maxX) player.x = maxX;
                     if (player.y > maxY) player.y = maxY;
 
-                    // Камера: тримаємо видиму область у межах світу
                     const screenHalfW = app.screen.width / 2;
                     const screenHalfH = app.screen.height / 2;
                     let camX = screenHalfW - player.x;
                     let camY = screenHalfH - player.y;
 
-                    // Межі stage з урахуванням розміру світу та екрану
                     const minStageX = Math.min(0, app.screen.width - WORLD_WIDTH);
                     const maxStageX = 0;
                     const minStageY = Math.min(0, app.screen.height - WORLD_HEIGHT);
@@ -257,20 +250,14 @@ const GameCanvas: React.FC = () => {
                     app.stage.x = camX;
                     app.stage.y = camY;
 
-                    // Синхронізація хітбоксу гравця та аури після клемпу
                     player.hitbox.x = player.x;
                     player.hitbox.y = player.y;
-                    // auraSprite доступна з замикання
-                    // @ts-ignore
                     if (typeof auraSprite !== 'undefined' && auraSprite) {
-                        // @ts-ignore
                         auraSprite.x = player.x;
-                        // @ts-ignore
                         auraSprite.y = player.y;
                     }
 
                     if (backgroundRef.current) {
-                        // Фон розміром зі світ — лишаємо на (0,0)
                         backgroundRef.current.x = 0;
                         backgroundRef.current.y = 0;
                     }

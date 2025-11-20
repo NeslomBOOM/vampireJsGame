@@ -16,6 +16,11 @@ export const initialPlayerStats: PlayerStats = {
     attackTimer: 0,
     attackHitboxWidth: 60,
     attackHitboxHeight: 80,
+
+    // Pickup (magnet) system defaults
+    pickupRadiusBase: 80, // base radius equals default aura size by coincidence
+    pickupRadiusBonus: 0,
+    pickupBonusTimerMs: 0,
 };
 
 export const PLAYER_HITBOX_SIZE = 30;
@@ -30,6 +35,12 @@ export const BOSS_GEM_XP_VALUE = 100;
 export const HEART_HEAL_AMOUNT = 2;
 export const HEART_DROP_CHANCE = 0.05;
 export const TIME_BETWEEN_WAVES_MS = 5000;
+
+// --- Pickup & Magnet ---
+export const DEFAULT_PICKUP_RADIUS = 80; // used as initialPlayerStats.pickupRadiusBase
+export const MAGNET_DROP_CHANCE = 0.2;   // 20% chance a destroyed barrel drops a magnet
+export const MAGNET_BONUS_RADIUS = 260;  // how much to add to pickup radius when magnet is active
+export const MAGNET_DURATION_MS = 10000; // 10 seconds duration
 
 // --- Смужки HP ---
 export const ENEMY_HP_BAR_WIDTH = 100;
