@@ -41,3 +41,25 @@ export const BAT_HITBOX_SIZE = 20; // Менший хітбокс
 export const BAT_SPEED = 3.5;      // Висока швидкість
 export const BAT_HEALTH = 1;
 
+// --- World / Map Bounds ---
+export const WORLD_WIDTH = 4000;    // virtual world width in pixels
+export const WORLD_HEIGHT = 3000;   // virtual world height in pixels
+export const BORDER_INSET = 80;     // how far inside the bounds to place barrels/border
+export const SHOW_BOUNDS_DEBUG = false; // set true to draw a thin rectangle for debugging
+
+// --- Destructible Barrels ---
+export const BARREL_HEALTH = 8;
+export const BARREL_SCALE = 0.22;
+export const BARREL_HITBOX_W = 80;
+export const BARREL_HITBOX_H = 80;
+export const BARREL_DROP_CHANCE = 0.35;
+export const BARREL_IS_EXPLOSIVE = false;
+export const BARREL_EXPLOSION_DAMAGE = 10;
+export const BARREL_EXPLOSION_RADIUS = 140;
+export const BARREL_BORDER_SPACING = 350; // distance between barrels along borders
+
+// Scatter placement tuning (barrels across the whole map)
+export const BARREL_MIN_DISTANCE = 550; // minimal distance between barrels (center-to-center)
+export const BARREL_SCATTER_JITTER = 90; // random offset applied to grid positions
+export const BARREL_SPAWN_EXCLUSION_RADIUS = 260; // radius around player spawn to keep empty
+

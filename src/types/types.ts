@@ -22,6 +22,15 @@ export interface Enemy extends Sprite {
     healthBarFg: Graphics;
 }
 
+// Destructible environment object (e.g., barrels/crates)
+export interface Destructible extends Sprite {
+    kind: 'barrel' | 'crate';
+    maxHealth: number;
+    health: number;
+    hitbox: Hitbox;
+    isExplosive?: boolean;
+}
+
 export interface ExperienceGem extends Sprite { xpValue: number }
 export interface HealthPack extends Sprite { healAmount: number }
 

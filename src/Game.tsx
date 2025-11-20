@@ -29,6 +29,8 @@ const allGameAssets = [
     { alias: 'attack_slash', src: 'attack_slash.png' },
     { alias: 'player_anim', src: 'walk_down_animation.json' },
     { alias: 'bat', src: 'bat.png' },
+    // Destructible props
+    { alias: 'barrel', src: 'barrel.png' },
 ];
 
 const registerGameAssets = () => {

@@ -1,10 +1,11 @@
-import { Enemy, ExperienceGem, HealthPack, Hitbox } from './../types/types';
+import { Enemy, ExperienceGem, HealthPack, Hitbox, Destructible } from './../types/types';
 import { Sprite, Application } from 'pixi.js';
 
 export const enemies: Enemy[] = [];
 export const gems: ExperienceGem[] = [];
 export const healthPacks: HealthPack[] = [];
 export const activeHitboxes: Hitbox[] = [];
+export const destructibles: Destructible[] = [];
 export let aura: Sprite | null = null;
 
 export const setAura = (newAura: Sprite | null) => {
@@ -13,7 +14,7 @@ export const setAura = (newAura: Sprite | null) => {
 
 // Функція для очищення всіх масивів при перезапуску
 export const clearAllEntities = (app: Application) => {
-    const allEntities = [...enemies, ...gems, ...healthPacks, ...activeHitboxes];
+    const allEntities = [...enemies, ...gems, ...healthPacks, ...activeHitboxes, ...destructibles];
 
     for (const entity of allEntities) {
         if (entity.parent) {
@@ -35,5 +36,6 @@ export const clearAllEntities = (app: Application) => {
     gems.length = 0;
     healthPacks.length = 0;
     activeHitboxes.length = 0;
+    destructibles.length = 0;
     aura = null;
 };
